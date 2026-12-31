@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>골든테니스라운지 | 인천 부평구 삼산동 프리미엄 실내 테니스</title>
+<meta name="description" content="인천 부평구 삼산동 골든테니스라운지. 웜업 20분·프로 레슨 20분·자동 볼머신 20분의 60분 집중 시스템, START4 입문 패키지, 부모+아이 1+1 클래스, 브런치 타임 테니스. 라켓 무료 대여 · 전용 실내 풀코트 · 7호선 굴포천역 8번 출구.">
+<meta name="theme-color" content="#0E1721">
+<link rel="canonical" href="https://goldentennislounge-eng.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="골든테니스라운지">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="골든테니스라운지 | 인천 부평구 삼산동 프리미엄 실내 테니스">
+<meta property="og:description" content="삼산동 프리미엄 실내 테니스. 웜업부터 프로 레슨, 자동 볼머신까지 60분 풀 루틴으로 실력이 가장 빠르게 붙습니다. 라켓 무료 대여 · 전용 테니스화 착용.">
+<meta property="og:url" content="https://goldentennislounge-eng.github.io/">
+<meta property="og:image" content="https://goldentennislounge-eng.github.io/assets/pro-action.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="골든테니스라운지 | 인천 부평구 삼산동 프리미엄 실내 테니스">
+<meta name="twitter:description" content="삼산동 프리미엄 실내 테니스. 웜업부터 프로 레슨, 자동 볼머신까지 60분 풀 루틴.">
+<meta name="twitter:image" content="https://goldentennislounge-eng.github.io/assets/pro-action.jpg">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root {
+    --bg: #F7F8F5;
+    --surface: #FFFFFF;
+    --navy: #0E1721;
+    --navy-2: #152231;
+    --ink: #10161D;
+    --ink-soft: #52606D;
+    --lime: #C8F135;
+    --lime-ink: #10161D;
+    --line: rgba(16, 22, 29, 0.10);
+    --line-dark: rgba(255, 255, 255, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    overflow-x: hidden;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  a { color: inherit; text-decoration: none; }
+  .disp { font-family: "Barlow Condensed", "Pretendard", sans-serif; letter-spacing: 0.01em; }
+  .mono { font-family: "JetBrains Mono", "Pretendard", monospace; }
+
+  /* Header */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+    background: rgba(14, 23, 33, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #fff;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .brand-dot {
+    width: 30px; height: 30px; border-radius: 8px;
+    overflow: hidden; background: #fff; flex-shrink: 0;
+  }
+  .brand-dot img { object-fit: contain; padding: 2px; }
+  .brand-text { font-size: 16px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
+  .nav-cta {
+    min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: var(--lime); color: var(--lime-ink);
+    font-size: 13px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap;
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    min-height: min(92vh, 760px);
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  .hero-media {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center 22%;
+    opacity: 0.72;
+  }
+  .hero-grad {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(14,23,33,0.48) 0%, rgba(14,23,33,0.18) 38%, rgba(14,23,33,0.88) 76%, #0E1721 100%);
+  }
+  .hero-inner {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 1120px; margin: 0 auto;
+    padding: 110px 20px 38px;
+  }
+  .hero-h1 {
+    font-size: clamp(46px, 11vw, 96px);
+    line-height: 0.92;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  .hero-h1 em {
+    font-style: normal;
+    color: var(--lime);
+  }
+  .hero-copy {
+    font-size: clamp(16px, 2.8vw, 20px);
+    font-weight: 500;
+    color: rgba(255,255,255,0.88);
+    max-width: 520px;
+    margin-bottom: 24px;
+  }
+  .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+  .btn {
+    min-height: 50px; padding: 0 22px; border-radius: 12px;
+    font-size: 15px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; border: none; transition: transform 0.14s ease, opacity 0.14s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-lime { background: var(--lime); color: var(--lime-ink); }
+  .btn-outline { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+  .btn-navy { background: var(--navy); color: #fff; }
+  .hero-metrics {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    border-top: 1px solid var(--line-dark); padding-top: 18px;
+  }
+  .metric strong { display: block; font-size: clamp(24px, 5vw, 34px); line-height: 1; color: var(--lime); }
+  .metric span { display: block; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,0.72); }
+
+  /* Ticker */
+  .ticker {
+    background: var(--lime);
+    color: var(--navy);
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ticker::-webkit-scrollbar { display: none; }
+
+  /* Section */
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 54px 20px; }
+  .sec-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 24px; }
+  .sec-title { font-size: clamp(28px, 5.2vw, 42px); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  .sec-sub { font-size: 15px; color: var(--ink-soft); max-width: 560px; }
+
+  /* 60-min system */
+  .sys-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .sys-card {
+    background: var(--navy);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 22px;
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .sys-min {
+    font-size: 44px; font-weight: 800; line-height: 0.9; color: var(--lime);
+  }
+  .sys-min small { display: block; font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 600; }
+  .sys-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .sys-card p { font-size: 14px; color: rgba(255,255,255,0.78); }
+
+  /* Program cards */
+  .prog-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .prog-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .prog-card.featured {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .prog-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .prog-title { font-size: 21px; font-weight: 800; line-height: 1.2; }
+  .prog-tag {
+    padding: 6px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+    background: #EEF2F5; color: var(--navy);
+  }
+  .prog-card.featured .prog-tag { background: var(--lime); color: var(--navy); }
+  .prog-desc { font-size: 14px; color: var(--ink-soft); }
+  .prog-card.featured .prog-desc { color: rgba(255,255,255,0.78); }
+  .prog-price-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .p-box {
+    border-radius: 12px; padding: 12px 14px;
+    background: #F4F6F8;
+  }
+  .prog-card.featured .p-box { background: rgba(255,255,255,0.08); }
+  .p-box span { display: block; font-size: 12px; color: var(--ink-soft); margin-bottom: 2px; }
+  .prog-card.featured .p-box span { color: rgba(255,255,255,0.68); }
+  .p-box strong { font-size: 19px; font-weight: 800; }
+
+  /* Pricing calculator */
+  .calc-box {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 22px;
+    padding: 22px;
+  }
+  .seg-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 18px; }
+  .seg {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+    background: rgba(255,255,255,0.08); padding: 4px; border-radius: 12px;
+  }
+  .seg.three { grid-template-columns: repeat(3, 1fr); }
+  .seg button {
+    min-height: 44px; border: none; border-radius: 9px;
+    background: transparent; color: rgba(255,255,255,0.75);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .seg button.active { background: var(--lime); color: var(--navy); }
+  .price-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .price-row-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pr-label { font-size: 15px; font-weight: 700; color: #fff; }
+  .pr-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .pr-col span { display: block; font-size: 12px; color: rgba(255,255,255,0.68); }
+  .pr-col strong { font-size: 21px; font-weight: 800; color: var(--lime); }
+  .pr-col .orig { display: block; font-size: 12px; color: rgba(255,255,255,0.48); text-decoration: line-through; }
+  .calc-note {
+    margin-top: 14px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.72);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  }
+
+  /* Facility horizontal rail */
+  .rail-wrap { min-width: 0; }
+  .rail {
+    display: flex; gap: 12px;
+    overflow-x: auto; padding-bottom: 6px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rail::-webkit-scrollbar { height: 4px; }
+  .rail::-webkit-scrollbar-thumb { background: rgba(16,22,29,0.2); border-radius: 99px; }
+  .rail-card {
+    flex: 0 0 76%; max-width: 300px;
+    scroll-snap-align: start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .rail-img { height: 210px; background: #DDE2E7; }
+  .rail-cap { padding: 14px 16px; }
+  .rail-cap strong { display: block; font-size: 16px; font-weight: 800; }
+  .rail-cap span { font-size: 13px; color: var(--ink-soft); }
+
+  /* Feature split */
+  .split {
+    display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px;
+  }
+  .split-photo {
+    position: relative; border-radius: var(--radius); overflow: hidden; height: 260px;
+  }
+  .split-photo .cap {
+    position: absolute; left: 14px; bottom: 14px;
+    background: rgba(14,23,33,0.82); color: #fff;
+    padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 700;
+  }
+
+  /* Visit */
+  .visit-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .visit-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px;
+  }
+  .visit-row {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .visit-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .visit-row dt { color: var(--ink-soft); font-weight: 600; flex-shrink: 0; }
+  .visit-row dd { text-align: right; font-weight: 600; }
+  .pick-card {
+    background: var(--navy); color: #fff;
+    border-radius: var(--radius); padding: 22px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+  }
+  .footer {
+    max-width: 1120px; margin: 0 auto; padding: 0 20px 26px;
+    font-size: 12px; color: var(--ink-soft);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  }
+
+  /* Sticky dock */
+  .dock {
+    position: fixed; left: 14px; right: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 60;
+    background: rgba(14, 23, 33, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 8px;
+    display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px;
+    max-width: 520px; margin: 0 auto;
+  }
+  .dock a {
+    min-height: 46px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+  .dock .d-call { background: rgba(255,255,255,0.1); color: #fff; }
+  .dock .d-main { background: var(--lime); color: var(--navy); }
+
+  @media (min-width: 760px) {
+    .sys-grid { grid-template-columns: repeat(3, 1fr); }
+    .sys-card { grid-template-columns: 1fr; text-align: left; }
+    .prog-grid { grid-template-columns: repeat(3, 1fr); }
+    .seg-row { grid-template-columns: 1fr 1.3fr; }
+    .price-cards { grid-template-columns: repeat(3, 1fr); }
+    .rail-card { flex: 1 1 0; max-width: none; }
+    .split { grid-template-columns: 1.25fr 1fr; }
+    .split-photo { height: 340px; }
+    .visit-grid { grid-template-columns: 1.1fr 0.9fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="#top" class="brand">
+    <div class="brand-dot"><img src="assets/logo-emblem.jpg" alt="골든테니스라운지 로고"></div>
+    <span class="brand-text disp">GOLDEN TENNIS LOUNGE</span>
+  </a>
+  <a href="#pricing" class="nav-cta">요금 확인</a>
+</header>
+
+<section class="hero" id="top">
+  <img class="hero-media" src="assets/pro-action.jpg" alt="골든테니스라운지 하헌범 프로 실전 스트로크">
+  <div class="hero-grad"></div>
+  <div class="hero-inner">
+    <h1 class="hero-h1 disp">PLAY<br><em>STRONGER.</em><br>INDOORS.</h1>
+    <p class="hero-copy">삼산동 프리미엄 실내 테니스. 웜업부터 프로 레슨, 자동 볼머신까지 60분 풀 루틴으로 실력이 가장 빠르게 붙습니다.</p>
+    <div class="hero-btns">
+      <a class="btn btn-lime" href="tel:01099550779">상담 전화 010-9955-0779</a>
+      <a class="btn btn-outline" href="#pricing">정규 요금 계산하기</a>
+    </div>
+    <div class="hero-metrics">
+      <div class="metric"><strong class="disp">60MIN</strong><span>1회 3단계 풀 루틴</span></div>
+      <div class="metric"><strong class="disp">100+</strong><span>주말 야외 클럽 멤버</span></div>
+      <div class="metric"><strong class="disp">07:00</strong><span>주중 오픈 ~ 22:30</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker disp">
+  WARM-UP 20MIN  ·  PRO LESSON 20MIN  ·  BALL MACHINE 20MIN  ·  FREE RACKET  ·  GULPOCHEON EXIT 8  ·  PARKING AVAILABLE
+</div>
+
+<section class="wrap" id="system">
+  <div class="sec-head">
+    <h2 class="sec-title">60분 집중 시스템</h2>
+    <p class="sec-sub">그냥 치고 가는 시간이 아닙니다. 몸을 열고, 교정하고, 바로 몸에 익히는 3단계 구조입니다.</p>
+  </div>
+  <div class="sys-grid">
+    <article class="sys-card">
+      <div class="sys-min disp">20<small>MIN</small></div>
+      <div><h3>01 · 웜업존</h3><p>사이클·러닝머신·스텝퍼로 관절을 풀고 코트에 들어갑니다.</p></div>
+    </article>
+    <article class="sys-card">
+      <div class="sys-min disp">20<small>MIN</small></div>
+      <div><h3>02 · 프로 맞춤 레슨</h3><p>1:1 또는 2:1 집중 코칭으로 폼과 스텝을 정확히 교정합니다.</p></div>
+    </article>
+    <article class="sys-card">
+      <div class="sys-min disp">20<small>MIN</small></div>
+      <div><h3>03 · 자동 볼머신</h3><p>배운 구질을 바로 반복 연습해 실전 감각으로 완성합니다.</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="programs" style="padding-top:10px;">
+  <div class="sec-head">
+    <h2 class="sec-title">시그니처 프로그램</h2>
+    <p class="sec-sub">처음 시작하는 입문자부터 아이와 함께하는 가족, 오전 리프레시 반까지 준비되어 있습니다.</p>
+  </div>
+  <div class="prog-grid">
+    <article class="prog-card featured">
+      <div class="prog-top">
+        <div class="prog-title">START4 입문 패키지</div>
+        <span class="prog-tag">신규 추천</span>
+      </div>
+      <p class="prog-desc">라켓을 처음 잡아보는 분을 위한 4회 완성 코스. 그립부터 포핸드·백핸드 랠리까지 가볍게 시작하세요.</p>
+      <div class="prog-price-row">
+        <div class="p-box"><span>1:1 개인 (4회)</span><strong class="mono">100,000원</strong></div>
+        <div class="p-box"><span>2:1 듀오 (1인)</span><strong class="mono">80,000원</strong></div>
+      </div>
+    </article>
+    <article class="prog-card">
+      <div class="prog-top">
+        <div class="prog-title">부모+아이 1+1 클래스</div>
+        <span class="prog-tag">주말 4팀</span>
+      </div>
+      <p class="prog-desc">토·일 13:00–17:00, 월 4회 그룹 레슨. 현재 20팀 이상이 함께 뛰고 있는 인기 주말 프로그램입니다.</p>
+      <div class="prog-price-row">
+        <div class="p-box" style="grid-column:span 2;"><span>부모 1명 + 아이 1명 합산</span><strong class="mono">월 90,000원</strong></div>
+      </div>
+    </article>
+    <article class="prog-card">
+      <div class="prog-top">
+        <div class="prog-title">브런치 타임 테니스</div>
+        <span class="prog-tag">오전반 문의</span>
+      </div>
+      <p class="prog-desc">등원·출근 후 여유롭게 즐기는 오전 실내 테니스. 초보도 부담 없이 스타트할 수 있습니다.</p>
+      <div class="prog-price-row">
+        <div class="p-box" style="grid-column:span 2;"><span>시간대·혜택 안내</span><strong style="font-size:16px;">010-9955-0779</strong></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="pricing" style="padding-top:10px;">
+  <div class="sec-head">
+    <h2 class="sec-title">정규 레슨 요금 계산기</h2>
+    <p class="sec-sub">4주 기준(부가세 10% 포함). 장기 등록 할인 금액이 바로 바뀝니다.</p>
+  </div>
+  <div class="calc-box">
+    <div class="seg-row">
+      <div class="seg" role="tablist" aria-label="주간 횟수">
+        <button type="button" class="active" data-freq="twice">주 2회 (총 8회)</button>
+        <button type="button" data-freq="once">주 1회 (총 4회)</button>
+      </div>
+      <div class="seg three" role="tablist" aria-label="할인 기간">
+        <button type="button" class="active" data-term="1">4주 기본</button>
+        <button type="button" data-term="0.95">12주 5%↓</button>
+        <button type="button" data-term="0.9">24주 10%↓</button>
+      </div>
+    </div>
+    <div class="price-cards" id="price-cards"></div>
+    <div class="calc-note">
+      <span id="term-note">4주 기준 정상가 표시 중 (2:1은 1인 금액)</span>
+      <span>3 TERM 5% · 6 TERM 10%</span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="spaces" style="padding-top:10px;">
+  <div class="sec-head">
+    <h2 class="sec-title">코트 &amp; 시설</h2>
+    <p class="sec-sub">옆으로 넘겨 라켓 대여, 자동 볼머신, 라커, 샤워실까지 실제 시설을 확인해 보세요.</p>
+  </div>
+  <div class="rail-wrap">
+    <div class="rail">
+      <div class="rail-card">
+        <div class="rail-img"><img src="assets/court-hero.jpg" alt="보라·하늘빛 실내 풀코트"></div>
+        <div class="rail-cap"><strong>전용 실내 풀코트</strong><span>시인성 높은 보라·스카이블루 코트</span></div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-img"><img src="assets/fac-rackets.jpg" alt="라켓 무료 대여"></div>
+        <div class="rail-cap"><strong>라켓 무료 대여</strong><span>빈손으로 와도 바로 레슨 가능</span></div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-img"><img src="assets/fac-ball.jpg" alt="볼머신 무료 이용"></div>
+        <div class="rail-cap"><strong>자동 볼머신</strong><span>레슨 직후 무료 반복 연습존</span></div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-img"><img src="assets/fac-locker.jpg" alt="신발장 및 라커"></div>
+        <div class="rail-cap"><strong>신발장 · 라커</strong><span>개인 장비 깔끔하게 보관</span></div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-img"><img src="assets/fac-shower.jpg" alt="남녀 샤워시설"></div>
+        <div class="rail-cap"><strong>남녀 샤워실</strong><span>레슨 후 쾌적하게 마무리</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="split">
+    <div class="split-photo">
+      <img src="assets/club-outdoor.jpg" alt="주말 야외 클럽 모임">
+      <span class="cap">100명+ 주말 야외 클럽 실전 연결</span>
+    </div>
+    <div class="split-photo">
+      <img src="assets/lounge-lobby.jpg" alt="골든테니스라운지 로비">
+      <span class="cap">라운지 &amp; 웰컴 데스크</span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="visit" style="padding-top:10px;">
+  <div class="visit-grid">
+    <div class="visit-card">
+      <h2 style="font-size:22px;font-weight:800;margin-bottom:10px;">오시는 길</h2>
+      <dl>
+        <div class="visit-row"><dt>주소</dt><dd>인천 부평구 길주로 659<br>미라쥬타워 6층 (601–603호)</dd></div>
+        <div class="visit-row"><dt>지하철</dt><dd>7호선 굴포천역 8번 출구</dd></div>
+        <div class="visit-row"><dt>운영시간</dt><dd>주중 07:00–22:30 / 주말 09:00–17:00</dd></div>
+        <div class="visit-row"><dt>주차</dt><dd>건물 내 주차 가능 · 전용 테니스화 필수</dd></div>
+        <div class="visit-row"><dt>인스타그램</dt><dd><a href="https://www.instagram.com/goldentennislounge/" style="text-decoration:underline;">@goldentennislounge</a></dd></div>
+      </dl>
+    </div>
+    <div class="pick-card">
+      <div>
+        <h3 style="font-size:22px;font-weight:800;margin-bottom:6px;">상담·체험 예약 안내</h3>
+        <p style="font-size:14px;color:rgba(255,255,255,0.78);">원하시는 레슨 시간대와 실력을 편하게 알려 주시면 맞는 반을 바로 안내해 드립니다. (라켓 무료 대여 · 전용 테니스화 착용)</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a class="btn btn-lime" href="tel:01099550779">전화 상담 010-9955-0779</a>
+        <a class="btn btn-outline" href="https://www.instagram.com/goldentennislounge/" target="_blank" rel="noopener">인스타그램 @goldentennislounge</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <span>© 2026 GOLDEN TENNIS LOUNGE · 인천 부평구 삼산동</span>
+  <span>인천 부평구 길주로 659 미라쥬타워 6층</span>
+</footer>
+
+<div class="dock">
+  <a class="d-call" href="tel:01099550779">전화 상담</a>
+  <a class="d-main" href="#pricing">요금 보기</a>
+</div>
+
+<script>
+  const DATA = {
+    twice: [
+      { label: '주중 2회', solo: 275000, duo: 198000 },
+      { label: '주말 2회', solo: 297000, duo: 220000 },
+      { label: '주중 1 + 주말 1', solo: 286000, duo: 209000 }
+    ],
+    once: [
+      { label: '주중 1회', solo: 176000, duo: 132000 },
+      { label: '주말 1회', solo: 198000, duo: 154000 }
+    ]
+  };
+  let freq = 'twice';
+  let term = 1;
+  const fmt = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+
+  function render() {
+    const host = document.getElementById('price-cards');
+    const note = document.getElementById('term-note');
+    host.innerHTML = DATA[freq].map(r => `
+      <div class="price-row-card">
+        <div class="pr-label">${r.label}</div>
+        <div class="pr-cols">
+          <div class="pr-col">
+            <span>1:1 개인</span>
+            <strong class="mono">${fmt(r.solo * term)}</strong>
+            ${term < 1 ? `<span class="orig mono">${fmt(r.solo)}</span>` : ''}
+          </div>
+          <div class="pr-col">
+            <span>2:1 (1인)</span>
+            <strong class="mono">${fmt(r.duo * term)}</strong>
+            ${term < 1 ? `<span class="orig mono">${fmt(r.duo)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+    note.textContent = term === 1
+      ? '4주 기준 정상가 표시 중 (2:1은 1인 금액)'
+      : term === 0.95
+        ? '3 TERM(12주) 등록 시 4주 환산가 · 5% 할인 적용'
+        : '6 TERM(24주) 등록 시 4주 환산가 · 10% 할인 적용';
+  }
+  document.querySelectorAll('[data-freq]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      freq = btn.dataset.freq;
+      document.querySelectorAll('[data-freq]').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
+  document.querySelectorAll('[data-term]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      term = parseFloat(btn.dataset.term);
+      document.querySelectorAll('[data-term]').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
+  render();
+</script>
+</body>
+</html>
