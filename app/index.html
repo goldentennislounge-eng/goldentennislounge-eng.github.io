@@ -404,7 +404,7 @@
     <div class="card">
       <h2>빠른 체험 계정</h2>
       <div class="quick-grid" id="quickList"></div>
-      <div class="note-box">임시 번호: 이광성 <strong>0779</strong> · 하헌범 <strong>1111</strong> (전체 관리) · 최유하 <strong>2222</strong> (클럽 총괄 · 클럽방 전용) · 예시 회원(휴대폰 뒷자리)</div>
+      <div class="note-box">관리자에게 발급받은 이름과 본인 접속번호를 입력해 주세요.</div>
     </div>
   </section>
 
@@ -851,7 +851,8 @@
 
   /* =====================================================================
      STANDALONE ENGINE — client-side port of sites/golden-tennis-admin/app.py
-     (seed.json = real init_db() export; DB persists in localStorage)
+     (v8.2: 공개 초기 데이터 파일 제거 — 로그인 전에는 빈 데이터로 로그인 화면만 표시,
+      DB persists in localStorage)
      ===================================================================== */
   const DB_KEY = "gtl_pwa_db_v6";
   const DEFAULT_WEEK = "2027-01-04";
@@ -1232,6 +1233,14 @@
     return { updated: updated, created: created };
   }
 
+  function emptyDB() {
+    return {
+      meta: {}, classes: [], coaches: [], users: [], regular_lessons: [], lesson_exceptions: [],
+      holidays: [], change_history: [], club_ledger: [], club_dues: [], poll_options: [], poll_votes: [],
+      settlement_entries: [], settlement_settings: [], monthly_carryovers: [], notices: [], notice_reads: [],
+      parent_child_capacity: [], parent_child_teams: []
+    };
+  }
   async function loadDB() {
     try {
       const raw = localStorage.getItem(DB_KEY);
@@ -1239,12 +1248,10 @@
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.regular_lessons)) return parsed;
       }
-    } catch (e) { /* broken storage -> fall back to seed */ }
-    const res = await fetch("./seed.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("seed.json을 불러오지 못했어요. (HTTP " + res.status + ")");
-    const seed = await res.json();
-    saveDB(seed);
-    return seed;
+    } catch (e) { /* broken storage -> empty DB */ }
+    /* v8.2: 공개 초기 데이터 파일 삭제됨 — 서버에서 데이터를 내려받지 않고 빈 상태(로그인 전 데이터 0건)로
+       로그인 화면만 표시한다. (이후 Cloudflare 세션 토큰 기반 /app/ 직결 예정) */
+    return emptyDB();
   }
   function saveDB(db) {
     try { localStorage.setItem(DB_KEY, JSON.stringify(db || DB)); } catch (e) { /* storage full / private mode */ }
@@ -2697,8 +2704,8 @@
       btn.appendChild(left); btn.appendChild(el("span", bCls, u.role === "admin" ? "관리자" : (u.is_expired ? "자동탈퇴" : (u.club_room === "main" ? "메인" : "비기너"))));
       btn.addEventListener("click", () => {
         $("loginName").value = u.name;
-        $("loginPin").value = u.pin || (u.id === "admin_lee" ? "0779" : (u.id === "admin_ha" ? "1111" : (u.id === "admin_choi" ? "2222" : (u.phone_last4 || ""))));
-        doLogin();
+        $("loginPin").value = "";
+        try { $("loginPin").focus(); } catch (e) { /* ignore */ }
       });
       box.appendChild(btn);
     });
