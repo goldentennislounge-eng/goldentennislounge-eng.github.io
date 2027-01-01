@@ -137,6 +137,7 @@
   table.tt td.slot { background: #fff; cursor: pointer; height: 34px; }
   table.tt td.slot:hover { background: #F7FAE9; }
   .pill { border-radius: 6px; padding: 3px 4px; font-size: 11px; font-weight: 700; line-height: 1.25; margin: 1px 0; }
+  /* 정규(1:1) · 2:1 레슨(group) = 같은 하늘색 / 단체·부모+아이(family)만 분홍(빨강) */
   .pill.regular, .pill.group { background: var(--c-reg); color: var(--c-reg-ink); }
   .pill.makeup { background: var(--c-mk); color: var(--c-mk-ink); }
   .pill.cancel_once { background: var(--c-can); color: var(--c-can-ink); text-decoration: line-through; }
@@ -604,9 +605,9 @@
         </div>
 
         <div class="legend">
-          <span class="leg"><i style="background:var(--c-reg)"></i>정규</span>
+          <span class="leg"><i style="background:var(--c-reg)"></i>정규 (1:1·2:1)</span>
           <span class="leg"><i style="background:var(--c-mk)"></i>보강</span>
-          <span class="leg"><i style="background:var(--c-fam)"></i>단체/부모+아이</span>
+          <span class="leg"><i style="background:var(--c-fam)"></i>단체 (부모+아이)</span>
           <span class="leg"><i style="background:var(--c-lun)"></i>점심</span>
           <span class="leg"><i style="background:var(--c-hol)"></i>휴무</span>
           <span class="leg"><i style="background:var(--c-can)"></i>일시 결석</span>
@@ -3010,6 +3011,14 @@
     });
   }
 
+  /* 색상 분류: 2:1 레슨(2인 페어, 보통 kind 'group')은 1:1 정규와 같은 파란색(regular) — 단체·부모+아이(family)만 분홍/빨강 유지 */
+  function lessonColorKind(item) {
+    if (item.kind !== "group") return item.kind;
+    const lbl = String(item.label || "").replace(/\s*\(연속\)\s*$/, "");
+    const isPair = lbl.indexOf("/") !== -1 || lbl.indexOf(",") !== -1 || /2\s*:\s*1/.test(String(item.note || ""));
+    return isPair ? "regular" : "family";
+  }
+
   function isInspectableItem(item) {
     if (!item || item.redacted) return false;
     if (item.kind === "family" && item.capacity) return true;
@@ -3075,7 +3084,7 @@
     const td = el("td", tdCls);
     items.forEach(item => {
       const inspectable = isInspectableItem(item);
-      const p = el("div", "pill " + item.kind + (inspectable ? " inspectable" : ""));
+      const p = el("div", "pill " + lessonColorKind(item) + (inspectable ? " inspectable" : ""));
       const isFamilyKind = item.kind === "family" || item.kind === "parent_child";
       p.appendChild(document.createTextNode(isFamilyKind ? (String(item.label || "부모+아이").split(" · ")[0] || "부모+아이") : item.label));
       if (item.duration === 40 && item.kind !== "holiday" && item.kind !== "lunch") p.appendChild(el("span", "pill-dur", "40분"));
@@ -3345,7 +3354,7 @@
     const admin = isAdminUser();
     const superAdmin = isSuperAdmin();
     const selfView = admin || !!(currentUser && info.user_id && info.user_id === currentUser.id);
-    const kindLabel = { regular: "정규 수업", group: "그룹 수업(2:1)", makeup: "보강 수업", cancel_once: "일시 결석 · 이동" }[item.kind] || item.kind;
+    const kindLabel = { regular: "정규 수업", group: "2:1 레슨", makeup: "보강 수업", cancel_once: "일시 결석 · 이동" }[item.kind] || item.kind;
     const paused = info.registered && (info.pause_status === "injury" || info.pause_status === "paused");
     const isCycleEnd = info.registered && info.cycle_no != null && info.cycle_no === info.cycle_size;
     const isFinal = info.registered && info.session_no != null && info.total_sessions != null && info.session_no >= info.total_sessions;
