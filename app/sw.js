@@ -1,5 +1,5 @@
 /* Golden Tennis Lounge PWA service worker — offline shell (network-first, cache fallback) */
-const CACHE_NAME = "gtl-pwa-v6";
+const CACHE_NAME = "gtl-pwa-v7";
 const CORE_ASSETS = [
   "./",
   "./index.html",
