@@ -1,0 +1,1704 @@
+/**
+ * =====================================================================
+ * 골든테니스라운지 — Cloudflare Worker + D1 백엔드 (v6)
+ * =====================================================================
+ * - 의존성 0 (npm 패키지 없음 · D1 바인딩 env.DB 만 사용)
+ * - 기준 구현: sites/golden-tennis-admin/app.py (v6 Flask 미니앱) 과 동일한 스냅샷·계산식
+ *   + ChatGPT Custom GPT Actions 용 OpenAPI 3.1 (GET /openapi.json)
+ *
+ * 환경 변수 / 시크릿 (wrangler secret put ...)
+ *   API_KEY_LEE  : 이광성  (SUPER_ADMIN — 전체 관리)
+ *   API_KEY_HA   : 하헌범  (SUPER_ADMIN — 전체 관리)
+ *   API_KEY_CHOI : 최유하  (CLUB_ADMIN  — 클럽방 총괄: 클럽방 + 알림 확인만)
+ *   ALLOWED_ORIGINS (선택, var) : 쉼표로 구분한 추가 CORS 허용 origin
+ *
+ * 권한 요약
+ *   - SUPER_ADMIN (이광성·하헌범) : 모든 읽기/쓰기
+ *       schedule/makeup · schedule/command · admin/undo · admin/member/save
+ *       admin/member/extend · club/dues/toggle · club/ledger/add · admin/mark-read
+ *   - CLUB_ADMIN (최유하) : club/dues/toggle · club/ledger/add · admin/mark-read · 읽기
+ *       → 스케줄·회원·결제·연장 계열은 403 (SUPER_ONLY_ERROR)
+ *   - 공개(앱) : GET /api/load · POST /api/login · POST /api/club/vote(회원 pin 또는 관리자 키)
+ *       · GET /health · GET /openapi.json · GET /
+ *
+ * 엔드포인트
+ *   GET  /api/load?week=YYYY-MM-DD[&compact=1]
+ *   POST /api/login
+ *   POST /api/schedule/makeup            (SUPER_ADMIN)
+ *   POST /api/schedule/command           (SUPER_ADMIN · 한국어 자연어 명령)
+ *   POST /api/admin/undo                 (SUPER_ADMIN)
+ *   POST /api/admin/mark-read            (CLUB_ADMIN — 3인)
+ *   POST /api/admin/member/save          (SUPER_ADMIN)
+ *   POST /api/admin/member/extend        (SUPER_ADMIN — +4주 달력 연장)
+ *   POST /api/club/vote                  (회원 pin 인증 / 관리자 Bearer)
+ *   POST /api/club/dues/toggle           (CLUB_ADMIN — 3인)
+ *   POST /api/club/ledger/add            (CLUB_ADMIN — 3인)
+ * =====================================================================
+ */
+
+const SERVICE_NAME = 'golden-tennis-api';
+const SERVICE_VERSION = '6.0.0';
+const SCHEMA_VERSION = 'v6';
+
+// ---------------------------------------------------------------- 권한
+const ADMIN_IDS = ['admin_lee', 'admin_ha', 'admin_choi'];
+const SUPER_ADMIN_IDS = ['admin_lee', 'admin_ha'];
+const ADMIN_NAMES = { admin_lee: '이광성', admin_ha: '하헌범', admin_choi: '최유하' };
+const SUPER_ONLY_ERROR = '스케줄·결제 관리는 이광성·하헌범 관리자만 가능해요.';
+const CLUB_ONLY_ERROR = '클럽방 관리는 이광성·하헌범·최유하 관리자만 가능해요.';
+const READ_COLS = { admin_lee: 'read_by_lee', admin_ha: 'read_by_ha', admin_choi: 'read_by_choi' };
+const RENEWAL_LABELS = { extended: '연장 완료', pending: '연장 대기', unpaid: '미결제' };
+const PAUSE_LABELS = { active: '정상 수강', injury: '부상 휴회', paused: '일반 휴회' };
+
+// ---------------------------------------------------------------- 요금·시간표 상수 (app.py v6 와 동일)
+const CLASSES = [
+  { id: 'wd2_1', name: '주중 2회 (1:1 개인)', freq: '주 2회 (총 8회)', ratio: '1:1', base_price: 275000 },
+  { id: 'wd2_2', name: '주중 2회 (2:1 그룹)', freq: '주 2회 (총 8회)', ratio: '2:1', base_price: 198000 },
+  { id: 'we2_1', name: '주말 2회 (1:1 개인)', freq: '주 2회 (총 8회)', ratio: '1:1', base_price: 297000 },
+  { id: 'we2_2', name: '주말 2회 (2:1 그룹)', freq: '주 2회 (총 8회)', ratio: '2:1', base_price: 220000 },
+  { id: 'mix_1', name: '주중1 + 주말1 (1:1 개인)', freq: '주 2회 (총 8회)', ratio: '1:1', base_price: 286000 },
+  { id: 'mix_2', name: '주중1 + 주말1 (2:1 그룹)', freq: '주 2회 (총 8회)', ratio: '2:1', base_price: 209000 },
+  { id: 'wd1_1', name: '주중 1회 (1:1 개인)', freq: '주 1회 (총 4회)', ratio: '1:1', base_price: 176000 },
+  { id: 'wd1_2', name: '주중 1회 (2:1 그룹)', freq: '주 1회 (총 4회)', ratio: '2:1', base_price: 132000 },
+  { id: 'we1_1', name: '주말 1회 (1:1 개인)', freq: '주 1회 (총 4회)', ratio: '1:1', base_price: 198000 },
+  { id: 'we1_2', name: '주말 1회 (2:1 그룹)', freq: '주 1회 (총 4회)', ratio: '2:1', base_price: 154000 },
+  { id: 'start4_1', name: 'START4 입문 (1:1)', freq: '4회 입문', ratio: '1:1', base_price: 100000 },
+  { id: 'start4_2', name: 'START4 입문 (2:1)', freq: '4회 입문', ratio: '2:1', base_price: 80000 },
+  { id: 'family', name: '부모+아이 1+1 클래스', freq: '월 정액', ratio: '1+1', base_price: 90000 }
+];
+const CLASS_MAP = {};
+CLASSES.forEach(function (c) { CLASS_MAP[c.id] = c; });
+const TERM_DISCOUNTS = { 4: 1.0, 12: 0.95, 24: 0.90 };
+const ROOM_LABELS = { main: '메인클럽방', beginners: '비기너스방', both: '두 방 모두', none: '미배정' };
+
+const WEEKDAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+const WEEKDAY_MAP = { '월': 0, '화': 1, '수': 2, '목': 3, '금': 4, '토': 5, '일': 6 };
+
+// 평일 16:00~22:00 (20분 간격, 22:20 종료) / 주말 08:40~16:40
+const WEEKDAY_SLOTS = [
+  '16:00', '16:20', '16:40', '17:00', '17:20', '17:40',
+  '18:00', '18:20', '18:40', '19:00', '19:20', '19:40',
+  '20:00', '20:20', '20:40', '21:00', '21:20', '21:40', '22:00'
+];
+const WEEKEND_SLOTS = [
+  '08:40', '09:00', '09:20', '09:40', '10:00', '10:20', '10:40',
+  '11:00', '11:20', '11:40', '12:00', '12:20', '12:40',
+  '13:00', '14:00', '15:00', '16:00'
+];
+
+const ALIASES = {
+  '김 교수': '김규수',
+  '김교수': '김규수',
+  '하준이': '남하준',
+  '하준': '남하준'
+};
+
+// ---------------------------------------------------------------- 2026 회칙 (요약 · Worker 에서 강제 적용)
+const BYLAWS = {
+  name: '골든테니스라운지 2026 회칙 요약',
+  grace_days: 14,                      // 회칙 제5조 2항: 레슨 종료일부터 14일 이내 재등록 유예, 초과 시 클럽 자동 탈퇴
+  pause_holds_expiry: true,            // 부상(injury)·휴회(paused) 중에는 자동 탈퇴·갱신 알림 보류
+  club_venue: '인천 부평 원적산 체육공원', // 회칙 제10조 정기모임 장소
+  monthly_dues: 30000,                 // 회칙 제13조 월 회비 (매월 말일 선납)
+  dues_due: '매월 말일 선납',
+  join_fee: 100000,                    // 신규 가입비
+  rejoin_fee: 200000,                  // 재가입비 (유예 초과 자동 탈퇴 후 재가입)
+  guest_fee: 10000,                    // 게스트비 (회칙 제10조)
+  renewal_alert_stages: ['D-7', 'D-0'] // 만료 7일 전 · 마지막 수업일(D-0) 알림 (부상/휴회 제외)
+};
+
+// ---------------------------------------------------------------- CORS
+const ALLOWED_ORIGIN_EXACT = [
+  'https://xn--bb0bl5i6xb11z7ir.kr',            // https://골든테니스.kr
+  'https://www.xn--bb0bl5i6xb11z7ir.kr',
+  'https://goldentennis.kr',
+  'https://www.goldentennis.kr',
+  'https://goldentennislounge-eng.github.io'     // GitHub Pages
+];
+const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGIN_EXACT.indexOf(origin) !== -1) return true;
+  if (LOCAL_ORIGIN_RE.test(origin)) return true;
+  if (env && env.ALLOWED_ORIGINS) {
+    const extra = String(env.ALLOWED_ORIGINS).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (extra.indexOf(origin) !== -1) return true;
+  }
+  return false;
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin');
+  const h = {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+  if (origin && isAllowedOrigin(origin, env)) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+
+// ---------------------------------------------------------------- HTTP helpers
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+function jsonResponse(data, status, request, env) {
+  const headers = Object.assign({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  }, corsHeaders(request, env));
+  return new Response(JSON.stringify(data), { status: status || 200, headers: headers });
+}
+
+async function readJsonBody(request) {
+  let raw = '';
+  try { raw = await request.text(); } catch (e) { raw = ''; }
+  if (!raw || !raw.trim()) return {};
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { throw new HttpError(400, '요청 본문이 올바른 JSON 이 아니에요.'); }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new HttpError(400, '요청 본문은 JSON 객체여야 해요.');
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- 날짜·시간 (모든 기준일은 한국시간 KST)
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?Z?$/;
+
+function kstDateNow() { return new Date(Date.now() + KST_OFFSET_MS); }
+function kstTodayISO() { return kstDateNow().toISOString().slice(0, 10); }
+function kstNowStamp() { return kstDateNow().toISOString().slice(0, 16).replace('T', ' '); }
+function kstMonthLabel() { return kstTodayISO().slice(0, 7); }
+function kstYear() { return kstDateNow().getUTCFullYear(); }
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function isValidISODate(s) {
+  if (typeof s !== 'string' || !ISO_DATE_RE.test(s)) return false;
+  const t = Date.parse(s + 'T00:00:00Z');
+  if (isNaN(t)) return false;
+  return new Date(t).toISOString().slice(0, 10) === s;
+}
+
+function isoToUTC(iso) { return Date.parse(iso + 'T00:00:00Z'); }
+function addDaysISO(iso, days) { return new Date(isoToUTC(iso) + days * DAY_MS).toISOString().slice(0, 10); }
+function diffDaysISO(a, b) { return Math.round((isoToUTC(a) - isoToUTC(b)) / DAY_MS); } // a - b (일)
+function weekdayOf(iso) { return (new Date(isoToUTC(iso)).getUTCDay() + 6) % 7; } // 0=월 ... 6=일
+
+function shortDate(iso) {
+  const d = new Date(isoToUTC(iso));
+  return (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+}
+
+function normalizeWeekParam(v) {
+  if (typeof v === 'string') {
+    const s = v.trim().slice(0, 10);
+    if (isValidISODate(s)) return s;
+  }
+  return kstTodayISO();
+}
+
+function mondayOf(iso) {
+  const base = isValidISODate(iso) ? iso : kstTodayISO();
+  return addDaysISO(base, -weekdayOf(base));
+}
+
+function add20m(tStr) {
+  const parts = String(tStr).split(':');
+  const total = Number(parts[0]) * 60 + Number(parts[1]) + 20;
+  return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
+}
+
+function fmtWon(n) {
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function toInt(v, dflt) {
+  if (v === undefined || v === null || v === '') return dflt;
+  const n = Number(String(v).replace(/,/g, '').trim());
+  if (!isFinite(n)) return dflt;
+  return Math.trunc(n);
+}
+
+function toBoolFlag(v) {
+  if (v === true || v === 1 || v === '1') return 1;
+  const s = String(v === undefined || v === null ? '' : v).trim().toLowerCase();
+  if (s === 'true' || s === 'paid' || s === 'yes' || s === 'y' || s === '납부' || s === '완료') return 1;
+  return 0;
+}
+
+// ---------------------------------------------------------------- D1 helpers
+function dbStmt(env, sql, params) {
+  const stmt = env.DB.prepare(sql);
+  if (params && params.length) return stmt.bind(...params);
+  return stmt;
+}
+
+async function dbAll(env, sql, params) {
+  const res = await dbStmt(env, sql, params).all();
+  return (res && res.results) ? res.results : [];
+}
+
+async function dbFirst(env, sql, params) {
+  const res = await dbStmt(env, sql, params).first();
+  return res || null;
+}
+
+async function dbRun(env, sql, params) {
+  const res = await dbStmt(env, sql, params).run();
+  const meta = (res && res.meta) ? res.meta : {};
+  return { lastRowId: meta.last_row_id, changes: meta.changes };
+}
+
+async function dbBatch(env, statements) {
+  if (!statements || !statements.length) return [];
+  return await env.DB.batch(statements);
+}
+
+// ---------------------------------------------------------------- 인증 (Bearer API 키 → 관리자 신원)
+function timingSafeEqualStr(a, b) {
+  a = String(a); b = String(b);
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function readBearerToken(request) {
+  const raw = request.headers.get('Authorization') || request.headers.get('authorization') || '';
+  const m = /^Bearer\s+(.+)$/i.exec(raw.trim());
+  return m ? m[1].trim() : '';
+}
+
+function adminFromRequest(request, env) {
+  const token = readBearerToken(request);
+  if (!token) return null;
+  const table = [
+    { key: env ? env.API_KEY_LEE : '', id: 'admin_lee', name: '이광성', scope: 'SUPER_ADMIN' },
+    { key: env ? env.API_KEY_HA : '', id: 'admin_ha', name: '하헌범', scope: 'SUPER_ADMIN' },
+    { key: env ? env.API_KEY_CHOI : '', id: 'admin_choi', name: '최유하', scope: 'CLUB_ADMIN' }
+  ];
+  for (let i = 0; i < table.length; i++) {
+    const p = table[i];
+    if (p.key && timingSafeEqualStr(token, String(p.key))) {
+      return { id: p.id, name: p.name, scope: p.scope };
+    }
+  }
+  return null;
+}
+
+function requireAdmin(request, env, superOnly) {
+  const configured = !!(env && (env.API_KEY_LEE || env.API_KEY_HA || env.API_KEY_CHOI));
+  if (!configured) {
+    throw new HttpError(503, '서버에 관리자 API 키가 아직 설정되지 않았어요. (wrangler secret put API_KEY_LEE / API_KEY_HA / API_KEY_CHOI)');
+  }
+  const token = readBearerToken(request);
+  if (!token) throw new HttpError(401, '관리자 API 키가 필요해요. Authorization: Bearer <API_KEY>');
+  const principal = adminFromRequest(request, env);
+  if (!principal) throw new HttpError(401, '관리자 API 키가 올바르지 않아요.');
+  if (superOnly && principal.scope !== 'SUPER_ADMIN') throw new HttpError(403, SUPER_ONLY_ERROR);
+  return principal;
+}
+
+// =====================================================================
+// 도메인 로직 — app.py v6 와 동일한 계산
+// =====================================================================
+
+function calcPrice(classId, termWeeks) {
+  const c = CLASS_MAP[classId];
+  if (!c) return 0;
+  if (classId === 'start4_1' || classId === 'start4_2' || classId === 'family') return c.base_price;
+  const disc = TERM_DISCOUNTS[Number(termWeeks || 4)];
+  return Math.round(c.base_price * (disc === undefined ? 1.0 : disc));
+}
+
+function daysLeft(endDateStr, todayISO) {
+  if (!endDateStr) return null;
+  if (!isValidISODate(endDateStr)) return null;
+  return diffDaysISO(endDateStr, todayISO);
+}
+
+function serializeUser(row, todayISO) {
+  const d = Object.assign({}, row);
+  const c = CLASS_MAP[d.class_id || ''];
+  const dl = daysLeft(d.end_date, todayISO);
+  const pauseStatus = d.pause_status || 'active';
+  const isPaused = !!(d.role === 'member' && (pauseStatus === 'injury' || pauseStatus === 'paused'));
+  // 회칙 제5조 2항: 레슨 종료일로부터 2주(14일) 이내 재등록 유예, 초과 시 자동 탈퇴 (부상/휴회 중엔 보류)
+  const graceDays = BYLAWS.grace_days;
+  const isGrace = !!(d.role === 'member' && !isPaused && dl !== null && dl >= -graceDays && dl < 0);
+  const isExpired = !!(d.role === 'member' && !isPaused && dl !== null && dl < -graceDays);
+  const graceDaysLeft = isGrace ? (graceDays + dl) : null;
+
+  let alertStage = 'none';
+  if (d.role === 'member' && !isPaused && dl !== null) {
+    if (dl === 0) alertStage = 'd0';
+    else if (dl > 0 && dl <= 7) alertStage = 'd7';
+  }
+
+  d.class_name = c ? c.name : '관리자';
+  d.monthly_price = c ? calcPrice(d.class_id, d.term_weeks) : 0;
+  d.days_left = dl;
+  d.pause_status = pauseStatus;
+  d.is_paused = isPaused;
+  d.is_grace = isGrace;
+  d.grace_days_left = graceDaysLeft;
+  d.is_expired = isExpired;
+  d.alert_stage = alertStage;
+  d.club_room_label = ROOM_LABELS[d.club_room || 'none'] || '미배정';
+  d.payment_date = d.payment_date || null;
+  let rs = d.renewal_status || null;
+  if (d.role === 'member' && !rs) rs = 'pending';
+  d.renewal_status = rs;
+  d.renewal_label = rs ? (RENEWAL_LABELS[rs] || '') : '';
+  const tsv = d.total_sessions;
+  d.total_sessions = (tsv !== null && tsv !== undefined && String(tsv) !== '') ? parseInt(tsv, 10) : null;
+  d.is_super_admin = SUPER_ADMIN_IDS.indexOf(d.id) !== -1;
+  d.is_club_admin = ADMIN_IDS.indexOf(d.id) !== -1;
+
+  if (d.role === 'admin') {
+    d.active_rooms = ['main', 'beginners'];
+  } else if (isExpired) {
+    d.active_rooms = [];
+  } else if (d.club_room === 'both') {
+    d.active_rooms = ['main', 'beginners'];
+  } else if (d.club_room === 'main' || d.club_room === 'beginners') {
+    d.active_rooms = [d.club_room];
+  } else {
+    d.active_rooms = [];
+  }
+  delete d.pin;
+  return d;
+}
+
+// ---- v6: 결제일·수강 기간·연장 여부·달력 기반 회차(4회/8회 사이클) 계산 ----
+function cycleSessionsForClass(classId) {
+  const cid = classId || '';
+  if (cid.indexOf('wd2_') === 0 || cid.indexOf('we2_') === 0 || cid.indexOf('mix_') === 0) return 8;
+  return 4;
+}
+
+function totalSessionsForClass(classId, termWeeks) {
+  if (!classId || !CLASS_MAP[classId]) return null;
+  const cyc = cycleSessionsForClass(classId);
+  const tw = parseInt(termWeeks || 4, 10);
+  return cyc * Math.max(1, Math.floor(tw / 4));
+}
+
+function stripItemSuffix(label) {
+  let s = String(label || '').trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const suffixes = [' (보강)', ' (연속)'];
+    for (let i = 0; i < suffixes.length; i++) {
+      const suf = suffixes[i];
+      if (s.length >= suf.length && s.slice(-suf.length) === suf) {
+        s = s.slice(0, -suf.length).trim();
+        changed = true;
+      }
+    }
+  }
+  return s;
+}
+
+function basePersonName(name) {
+  const s = String(name || '').trim();
+  const stripped = s.replace(/\s*[\(（].*?[\)）]\s*$/, '').trim();
+  return stripped || s;
+}
+
+function namePartsFromLabel(label) {
+  const base = stripItemSuffix(label);
+  const parts = base.split('/').map(function (p) { return p.trim(); }).filter(Boolean);
+  return [base, parts];
+}
+
+function namesForLabel(label) {
+  const r = namePartsFromLabel(label);
+  const set = new Set();
+  set.add(r[0]);
+  r[1].forEach(function (p) { set.add(p); });
+  return set;
+}
+
+function namesForUserName(name) {
+  const full = String(name || '').trim();
+  const base = basePersonName(full);
+  const out = new Set();
+  out.add(full); out.add(base);
+  full.split('/').forEach(function (p) {
+    p = p.trim();
+    if (p) { out.add(p); out.add(basePersonName(p)); }
+  });
+  return out;
+}
+
+function lessonMatchesNames(dbName, nameSet) {
+  const s = String(dbName || '').trim();
+  if (nameSet.has(s)) return true;
+  const parts = s.split('/');
+  for (let i = 0; i < parts.length; i++) {
+    if (nameSet.has(parts[i].trim())) return true;
+  }
+  return false;
+}
+
+function findMemberUser(users, label) {
+  const candidates = namesForLabel(label);
+  for (let i = 0; i < users.length; i++) {
+    const u = users[i];
+    if (u.role !== 'member') continue;
+    const uname = String(u.name || '').trim();
+    if (lessonMatchesNames(uname, candidates) || candidates.has(basePersonName(uname))) return u;
+  }
+  return null;
+}
+
+function buildOccurrenceCtx(holidaysRows, regsAll, excsAll, coachId) {
+  const holidays = {};
+  for (let i = 0; i < holidaysRows.length; i++) {
+    const h = holidaysRows[i];
+    if (h.coach_id === 'all' || h.coach_id === coachId) holidays[h.holiday_date] = h.reason;
+  }
+  return {
+    coach_id: coachId,
+    holidays: holidays,
+    regs: regsAll.filter(function (r) { return r.coach_id === coachId; }),
+    excs: excsAll.filter(function (e) { return e.coach_id === coachId; }),
+    cache: {}
+  };
+}
+
+function buildOccurrences(ctx, nameSet, dateFrom, dateTo) {
+  // 달력 기반 정규 수업 날짜 + 보강(makeup) − 일시결석(cancel_once)
+  if (!dateFrom || !dateTo || dateTo < dateFrom) return [];
+  const key = Array.from(nameSet).sort().join('|') + '@@' + dateFrom + '@@' + dateTo;
+  if (ctx.cache[key] !== undefined) return ctx.cache[key];
+  const holidays = ctx.holidays;
+  const occs = [];
+
+  for (let i = 0; i < ctx.regs.length; i++) {
+    const r = ctx.regs[i];
+    if (!lessonMatchesNames(r.member_name, nameSet)) continue;
+    const effFrom = r.effective_from || '0000-01-01';
+    const effUntil = r.effective_until || '9999-12-31';
+    const startS = dateFrom > effFrom ? dateFrom : effFrom;
+    const endS = dateTo < effUntil ? dateTo : effUntil;
+    if (startS > endS) continue;
+    const dow = Number(r.day_of_week || 0);
+    const delta = ((dow - weekdayOf(startS)) % 7 + 7) % 7;
+    let d = addDaysISO(startS, delta);
+    while (d <= endS) {
+      if (!Object.prototype.hasOwnProperty.call(holidays, d)) {
+        occs.push({ date: d, time: r.start_time, kind: r.lesson_type || 'regular', duration: Number(r.duration_minutes || 20), cancelled: false });
+      }
+      d = addDaysISO(d, 7);
+    }
+  }
+  for (let i = 0; i < ctx.excs.length; i++) {
+    const e = ctx.excs[i];
+    if (e.exception_type !== 'cancel_once' && e.exception_type !== 'move_once') continue;
+    if (!e.original_date || !e.original_time) continue;
+    if (!lessonMatchesNames(e.member_name, nameSet)) continue;
+    for (let k = 0; k < occs.length; k++) {
+      const o = occs[k];
+      if (o.cancelled || o.kind === 'makeup') continue;
+      if (o.date === e.original_date && (o.time === e.original_time || (o.duration === 40 && add20m(o.time) === e.original_time))) {
+        o.cancelled = true;
+      }
+    }
+  }
+  for (let i = 0; i < ctx.excs.length; i++) {
+    const e = ctx.excs[i];
+    if (e.exception_type !== 'makeup' && e.exception_type !== 'move_once') continue;
+    if (!e.target_date || !e.target_time) continue;
+    if (!lessonMatchesNames(e.member_name, nameSet)) continue;
+    if (Object.prototype.hasOwnProperty.call(holidays, e.target_date)) continue;
+    if (e.target_date < dateFrom || e.target_date > dateTo) continue;
+    occs.push({ date: e.target_date, time: e.target_time, kind: 'makeup', duration: Number(e.duration_minutes || 20), cancelled: false });
+  }
+  occs.sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+    return (a.kind === 'makeup' ? 1 : 0) - (b.kind === 'makeup' ? 1 : 0);
+  });
+  ctx.cache[key] = occs;
+  return occs;
+}
+
+function computeSessionInfo(ctx, users, label, lessonDate, startTime, kind, weekStart, weekEnd, todayISO) {
+  // 시간표 한 칸 아이템의 결제일·수강 기간·사이클 회차·이번 주 회차 계산 (app.py v6 와 같은 compact payload)
+  const np = namePartsFromLabel(label);
+  const base = np[0];
+  const user = findMemberUser(users, label);
+  const startS = (user && user.start_date) || null;
+  const endS = (user && user.end_date) || null;
+  const hasStart = !!(user && startS);
+
+  let occs;
+  if (hasStart) {
+    const names = namesForUserName(user.name);
+    const cands = [weekEnd, lessonDate, endS || startS].filter(Boolean).sort();
+    const horizon = cands[cands.length - 1];
+    occs = buildOccurrences(ctx, names, startS, horizon);
+  } else {
+    const names = namesForLabel(label);
+    occs = buildOccurrences(ctx, names, weekStart, weekEnd);
+  }
+  const active = occs.filter(function (o) { return !o.cancelled; });
+
+  function isMatch(o) {
+    if (o.date !== lessonDate) return false;
+    if (!(o.time === startTime || (o.duration === 40 && add20m(o.time) === startTime))) return false;
+    if (kind === 'makeup') return o.kind === 'makeup';
+    return o.kind !== 'makeup';
+  }
+
+  let foundIdx = null;
+  if (kind === 'regular' || kind === 'group' || kind === 'makeup') {
+    for (let i = 0; i < active.length; i++) {
+      if (isMatch(active[i])) { foundIdx = i; break; }
+    }
+  }
+  const weekOccs = active.filter(function (o) { return o.date >= weekStart && o.date <= weekEnd; });
+  let weekIdx = null;
+  for (let i = 0; i < weekOccs.length; i++) {
+    if (isMatch(weekOccs[i])) { weekIdx = i; break; }
+  }
+  const weekNo = (weekIdx !== null) ? (weekIdx + 1) : null;
+  const weekTotal = (weekIdx !== null) ? weekOccs.length : null;
+
+  // 등록되지 않은 이름(시간표에만 있는 회원): 이번 주 회차만 계산
+  if (!user) {
+    return { registered: false, display_name: base, week_session_no: weekNo, week_session_total: weekTotal };
+  }
+
+  const rs = user.renewal_status || 'pending';
+  const ps = user.pause_status || 'active';
+  let dl = null;
+  if (endS && isValidISODate(endS)) dl = diffDaysISO(endS, todayISO);
+
+  const info = {
+    registered: true,
+    display_name: basePersonName(user.name || ''),
+    user_id: user.id,
+    payment_date: user.payment_date || null,
+    renewal_status: rs,
+    start_date: startS,
+    end_date: endS,
+    days_left: dl,
+    pause_status: ps,
+    session_no: null,
+    cycle_no: null,
+    cycle_size: null,
+    total_sessions: null,
+    week_session_no: weekNo,
+    week_session_total: weekTotal,
+    alert: null
+  };
+
+  if (hasStart && kind !== 'cancel_once') {
+    const cyc = cycleSessionsForClass(user.class_id);
+    let tot = user.total_sessions;
+    if (tot === null || tot === undefined) tot = totalSessionsForClass(user.class_id, user.term_weeks);
+    info.cycle_size = cyc;
+    info.total_sessions = (tot !== null && tot !== undefined) ? parseInt(tot, 10) : null;
+    if (foundIdx !== null) {
+      const sno = foundIdx + 1;
+      info.session_no = sno;
+      info.cycle_no = ((sno - 1) % cyc) + 1;
+    }
+  }
+  const isPaused = (ps === 'injury' || ps === 'paused');
+  if (!isPaused && info.session_no !== null) {
+    const isFinal = !!(info.total_sessions !== null && info.session_no >= info.total_sessions);
+    const isCycleEnd = (info.cycle_no === info.cycle_size);
+    if ((dl !== null && dl <= 7) || isFinal) info.alert = 'red';
+    else if (isCycleEnd) info.alert = 'amber';
+  }
+  return info;
+}
+
+// ---- 달력 기반 4주 자동 반영 / +4주 연장 ----
+function parseSlotText(text) {
+  const slots = [];
+  const re = /(월|화|수|목|금|토|일)(?:요일)?\s*(\d{1,2}):(\d{2})/g;
+  let m;
+  while ((m = re.exec(String(text || ''))) !== null) {
+    slots.push([WEEKDAY_MAP[m[1]], pad2(Number(m[2])) + ':' + m[3]]);
+  }
+  return slots;
+}
+
+function coachIdFromName(coachName) {
+  return String(coachName || '').indexOf('하헌범') !== -1 ? 'coach_ha' : 'coach_lee';
+}
+
+function calcExtendWindow(endDateStr, todayS) {
+  const ed = (endDateStr && isValidISODate(endDateStr)) ? endDateStr : null;
+  if (ed && ed >= todayS) {
+    const windowStart = addDaysISO(ed, 1);
+    const windowEnd = addDaysISO(ed, 28);
+    return { base: ed, window_start: windowStart, window_end: windowEnd, new_end: windowEnd };
+  }
+  const windowStart = todayS;
+  const windowEnd = addDaysISO(todayS, 27);
+  const newEnd = addDaysISO(todayS, 28);
+  return { base: todayS, window_start: windowStart, window_end: windowEnd, new_end: newEnd };
+}
+
+async function syncMemberCalendar(env, coachId, memberName, windowStart, windowEnd, fixedSlot, classId) {
+  // - 이미 시간표에 정규 슬롯이 있는 회원: effective_until 을 4주 창 끝까지 연장
+  // - 슬롯이 없는 회원: fixed_slot('화 17:00 · 목 17:20') 기준으로 [window_start, window_end] 정규 슬롯 자동 등록
+  const baseNames = namesForUserName(memberName);
+  const rows = await dbAll(env, 'SELECT * FROM regular_lessons ORDER BY id');
+  const mine = rows.filter(function (r) { return lessonMatchesNames(r.member_name, baseNames); });
+  const updated = [];
+  const created = [];
+  if (mine.length) {
+    for (let i = 0; i < mine.length; i++) {
+      const r = mine[i];
+      const eu = r.effective_until;
+      if (eu === null || eu === undefined || eu < windowEnd) {
+        await dbRun(env, 'UPDATE regular_lessons SET effective_until = ? WHERE id = ?', [windowEnd, r.id]);
+        updated.push({ id: r.id, effective_until: (eu === undefined ? null : eu) });
+      }
+    }
+    return { updated: updated, created: created };
+  }
+  const slots = parseSlotText(fixedSlot);
+  if (!slots.length) return { updated: updated, created: created };
+  const cls = CLASS_MAP[classId || ''];
+  const ltype = (cls && cls.ratio === '2:1') ? 'group' : 'regular';
+  const coachRow = await dbFirst(env, 'SELECT coach_id FROM coaches WHERE coach_id = ?', [coachId]);
+  const cid = coachRow ? coachId : 'coach_lee';
+  for (let i = 0; i < slots.length; i++) {
+    const dow = slots[i][0];
+    const t = slots[i][1];
+    const res = await dbRun(env,
+      "INSERT INTO regular_lessons (coach_id, member_name, day_of_week, start_time, duration_minutes, lesson_type, effective_from, effective_until, status, note) VALUES (?, ?, ?, ?, 20, ?, ?, ?, 'active', ?)",
+      [cid, memberName, dow, t, ltype, windowStart, windowEnd, '달력 자동 등록 (+4주)']);
+    created.push(res.lastRowId);
+  }
+  return { updated: updated, created: created };
+}
+
+// ---- 주간 시간표 그리드 ----
+function buildWeekGrid(input) {
+  const coachId = input.coachId;
+  const weekStartISO = input.weekStartISO;
+  const users = input.users;
+  const regularLessons = input.regularLessons;
+  const lessonExceptions = input.lessonExceptions;
+  const holidays = input.holidays;
+  const todayISO = input.todayISO;
+
+  const dayIsos = [];
+  for (let i = 0; i < 7; i++) dayIsos.push(addDaysISO(weekStartISO, i));
+  const occCtx = buildOccurrenceCtx(holidays, regularLessons, lessonExceptions, coachId);
+
+  const holMap = {};
+  for (let i = 0; i < holidays.length; i++) {
+    const h = holidays[i];
+    if ((h.coach_id === 'all' || h.coach_id === coachId) && h.holiday_date >= dayIsos[0] && h.holiday_date <= dayIsos[6]) {
+      holMap[h.holiday_date] = h.reason;
+    }
+  }
+  const regs = regularLessons.filter(function (r) { return r.coach_id === coachId; });
+  const excs = lessonExceptions.filter(function (e) {
+    return e.coach_id === coachId && (
+      (e.original_date && e.original_date >= dayIsos[0] && e.original_date <= dayIsos[6]) ||
+      (e.target_date && e.target_date >= dayIsos[0] && e.target_date <= dayIsos[6])
+    );
+  });
+
+  const columns = [];
+  for (let dow = 0; dow < 7; dow++) {
+    const dIso = dayIsos[dow];
+    const slotsList = dow < 5 ? WEEKDAY_SLOTS : WEEKEND_SLOTS;
+    const cellMap = {};
+    for (let i = 0; i < slotsList.length; i++) cellMap[slotsList[i]] = [];
+    const holidayReason = holMap[dIso] || null;
+
+    if (holidayReason) {
+      for (let i = 0; i < slotsList.length; i++) {
+        cellMap[slotsList[i]].push({ label: holidayReason, kind: 'holiday', note: '' });
+      }
+    } else {
+      if (dow >= 5) {
+        const lunchSlots = ['12:00', '12:20', '12:40'];
+        for (let i = 0; i < lunchSlots.length; i++) {
+          if (cellMap[lunchSlots[i]]) cellMap[lunchSlots[i]].push({ label: '점심시간', kind: 'lunch', note: '' });
+        }
+      }
+      // 1) 정규 레슨 (effective_from/until 반영)
+      for (let i = 0; i < regs.length; i++) {
+        const r = regs[i];
+        if (Number(r.day_of_week) !== dow) continue;
+        if (r.effective_from && dIso < r.effective_from) continue;
+        if (r.effective_until && dIso > r.effective_until) continue;
+        const st = r.start_time;
+        if (!Object.prototype.hasOwnProperty.call(cellMap, st)) continue;
+        cellMap[st].push({
+          label: r.member_name, kind: r.lesson_type, status: r.status,
+          duration: r.duration_minutes, note: r.note || '', reg_id: r.id
+        });
+        if (Number(r.duration_minutes) === 40 && dow < 5) {
+          const nxt = add20m(st);
+          if (cellMap[nxt]) cellMap[nxt].push({ label: r.member_name + ' (연속)', kind: r.lesson_type, status: r.status, note: '' });
+        }
+        if (Number(r.duration_minutes) === 40 && dow >= 5 && st === '10:00') {
+          if (cellMap['10:20']) cellMap['10:20'].push({ label: r.member_name + ' (연속)', kind: r.lesson_type, status: r.status, note: '' });
+        }
+      }
+      // 2) 일시 결석/이동 표시 (정규 레슨은 절대 삭제하지 않음)
+      for (let i = 0; i < excs.length; i++) {
+        const e = excs[i];
+        if (e.original_date === dIso && cellMap[e.original_time] && (e.exception_type === 'cancel_once' || e.exception_type === 'move_once')) {
+          const bucket = cellMap[e.original_time];
+          for (let k = 0; k < bucket.length; k++) {
+            const item = bucket[k];
+            if (item.label.indexOf(e.member_name) !== -1 && (item.kind === 'regular' || item.kind === 'group')) {
+              item.kind = 'cancel_once';
+              item.note = e.reason || '일시 결석/이동';
+            }
+          }
+        }
+      }
+      // 3) 날짜별 보강
+      for (let i = 0; i < excs.length; i++) {
+        const e = excs[i];
+        if (e.target_date === dIso && cellMap[e.target_time] && (e.exception_type === 'makeup' || e.exception_type === 'move_once')) {
+          cellMap[e.target_time].push({
+            label: e.member_name + ' (보강)', kind: 'makeup', status: 'active',
+            duration: e.duration_minutes, note: e.reason || '', exc_id: e.id
+          });
+        }
+      }
+    }
+
+    const cells = {};
+    for (let i = 0; i < slotsList.length; i++) {
+      const t = slotsList[i];
+      const items = cellMap[t];
+      for (let k = 0; k < items.length; k++) {
+        const item = items[k];
+        if (item.kind === 'regular' || item.kind === 'group' || item.kind === 'makeup' || item.kind === 'cancel_once') {
+          item.info = computeSessionInfo(occCtx, users, item.label, dIso, t, item.kind, dayIsos[0], dayIsos[6], todayISO);
+        }
+      }
+      const activeItems = items.filter(function (x) { return x.kind !== 'cancel_once' && x.kind !== 'holiday' && x.kind !== 'lunch'; });
+      cells[t] = { items: items, conflict: activeItems.length > 1, pending: items.some(function (x) { return x.status === 'pending'; }) };
+    }
+
+    columns.push({
+      dow: dow,
+      day_name: WEEKDAY_NAMES[dow],
+      date_iso: dIso,
+      short_date: shortDate(dIso),
+      holiday: holidayReason,
+      cells: cells
+    });
+  }
+
+  return {
+    coach_id: coachId,
+    week_start: dayIsos[0],
+    week_end: dayIsos[6],
+    range_label: shortDate(dayIsos[0]) + ' ~ ' + shortDate(dayIsos[6]),
+    weekday_slots: WEEKDAY_SLOTS,
+    weekend_slots: WEEKEND_SLOTS,
+    columns: columns
+  };
+}
+
+// ---- 클럽방 데이터 ----
+function buildRoomData(input) {
+  const room = input.room;
+  const users = input.users;
+  const todayISO = input.todayISO;
+
+  const activeMembers = users.filter(function (u) { return u.role === 'member' && (u.active_rooms || []).indexOf(room) !== -1; });
+  const activeIds = new Set(activeMembers.map(function (u) { return u.id; }));
+  const autoExited = users.filter(function (u) {
+    return u.role === 'member' && u.is_expired && (u.club_room === room || u.club_room === 'both');
+  }).map(function (u) { return u.name; });
+
+  const ledger = input.ledgerAll.filter(function (x) { return x.room === room; })
+    .sort(function (a, b) { return a.entry_date === b.entry_date ? (b.id - a.id) : (a.entry_date < b.entry_date ? 1 : -1); })
+    .slice(0, 50);
+  let totalIn = 0;
+  let totalOut = 0;
+  for (let i = 0; i < ledger.length; i++) {
+    if (ledger[i].kind === 'in') totalIn += Number(ledger[i].amount || 0);
+    else if (ledger[i].kind === 'out') totalOut += Number(ledger[i].amount || 0);
+  }
+
+  const duesMap = {};
+  for (let i = 0; i < input.duesAll.length; i++) {
+    const drow = input.duesAll[i];
+    if (drow.room === room) duesMap[drow.user_id] = drow;
+  }
+  const defaultAmt = BYLAWS.monthly_dues; // 회칙 제13조 · 월 30,000원
+  const defaultMonth = kstMonthLabel();
+  const dues = activeMembers.map(function (u) {
+    const dm = duesMap[u.id] || {};
+    return {
+      user_id: u.id,
+      user_name: u.name,
+      month_label: (dm.month_label !== undefined && dm.month_label !== null) ? dm.month_label : defaultMonth,
+      amount: (dm.amount !== undefined && dm.amount !== null) ? dm.amount : defaultAmt,
+      paid: (dm.paid !== undefined && dm.paid !== null) ? dm.paid : 0,
+      paid_date: (dm.paid_date !== undefined && dm.paid_date !== null) ? dm.paid_date : ''
+    };
+  });
+
+  const pollOpts = input.pollOptionsAll.filter(function (p) { return p.room === room; })
+    .slice().sort(function (a, b) { return a.id - b.id; });
+  const adminIds = new Set(users.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return u.id; }));
+  const pollVotes = input.pollVotesAll.filter(function (v) { return v.room === room; }).slice()
+    .sort(function (a, b) { return a.updated_at < b.updated_at ? -1 : (a.updated_at > b.updated_at ? 1 : 0); })
+    .filter(function (v) { return activeIds.has(v.user_id) || adminIds.has(v.user_id); });
+
+  return {
+    room: room,
+    room_label: ROOM_LABELS[room],
+    active_members: activeMembers.map(function (u) { return { id: u.id, name: u.name, end_date: u.end_date, days_left: u.days_left }; }),
+    auto_exited_names: autoExited,
+    balance: totalIn - totalOut,
+    total_in: totalIn,
+    total_out: totalOut,
+    ledger: ledger,
+    dues: dues,
+    poll_options: pollOpts,
+    poll_votes: pollVotes
+  };
+}
+
+// ---- 스냅샷 (앱의 /api/load 응답과 동일 + v6 메타) ----
+async function fetchSnapshot(env, weekParam) {
+  const todayISO = kstTodayISO();
+  const weekStart = mondayOf(normalizeWeekParam(weekParam));
+
+  const results = await Promise.all([
+    dbAll(env, 'SELECT * FROM coaches WHERE active = 1 ORDER BY coach_id DESC'),
+    dbAll(env, "SELECT * FROM users ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, end_date ASC, name ASC"),
+    dbAll(env, 'SELECT * FROM change_history ORDER BY id DESC LIMIT 40'),
+    dbAll(env, 'SELECT * FROM regular_lessons ORDER BY id'),
+    dbAll(env, 'SELECT * FROM lesson_exceptions ORDER BY id'),
+    dbAll(env, 'SELECT * FROM holidays ORDER BY id'),
+    dbAll(env, 'SELECT * FROM club_ledger ORDER BY entry_date DESC, id DESC'),
+    dbAll(env, 'SELECT * FROM club_dues'),
+    dbAll(env, 'SELECT * FROM poll_options ORDER BY id ASC'),
+    dbAll(env, 'SELECT * FROM poll_votes ORDER BY updated_at ASC')
+  ]);
+  const coaches = results[0];
+  const userRows = results[1];
+  const history = results[2];
+  const regularLessons = results[3];
+  const lessonExceptions = results[4];
+  const holidays = results[5];
+  const ledgerAll = results[6];
+  const duesAll = results[7];
+  const pollOptionsAll = results[8];
+  const pollVotesAll = results[9];
+
+  const users = userRows.map(function (r) { return serializeUser(r, todayISO); });
+
+  const schedules = {};
+  for (let i = 0; i < coaches.length; i++) {
+    const c = coaches[i];
+    schedules[c.coach_id] = buildWeekGrid({
+      coachId: c.coach_id, weekStartISO: weekStart, users: users,
+      regularLessons: regularLessons, lessonExceptions: lessonExceptions,
+      holidays: holidays, todayISO: todayISO
+    });
+  }
+  const rooms = {
+    main: buildRoomData({ room: 'main', users: users, ledgerAll: ledgerAll, duesAll: duesAll, pollOptionsAll: pollOptionsAll, pollVotesAll: pollVotesAll, todayISO: todayISO }),
+    beginners: buildRoomData({ room: 'beginners', users: users, ledgerAll: ledgerAll, duesAll: duesAll, pollOptionsAll: pollOptionsAll, pollVotesAll: pollVotesAll, todayISO: todayISO })
+  };
+
+  const unreadLee = history.filter(function (h) { return !h.read_by_lee; }).length;
+  const unreadHa = history.filter(function (h) { return !h.read_by_ha; }).length;
+  const unreadChoi = history.filter(function (h) { return !h.read_by_choi; }).length;
+
+  const renewalAlerts = users.filter(function (u) {
+    return u.role === 'member' && (u.alert_stage === 'd7' || u.alert_stage === 'd0');
+  }).map(function (u) {
+    return {
+      user_id: u.id, name: u.name, class_name: u.class_name,
+      end_date: u.end_date, days_left: u.days_left,
+      stage: u.alert_stage,
+      stage_label: u.alert_stage === 'd0' ? '마지막 수업날(D-0)' : ('종료 ' + u.days_left + '일 전(D-7 알림)'),
+      sent: u.alert_stage === 'd0' ? !!u.alert_d0_sent : !!u.alert_d7_sent,
+      monthly_price: u.monthly_price
+    };
+  });
+
+  return {
+    classes: CLASSES,
+    coaches: coaches,
+    admins: ['이광성', '하헌범', '최유하'],
+    users: users,
+    history: history,
+    renewal_alerts: renewalAlerts,
+    unread_counts: { admin_lee: unreadLee, admin_ha: unreadHa, admin_choi: unreadChoi },
+    week_start: weekStart,
+    schedules: schedules,
+    rooms: rooms,
+    bylaws: BYLAWS,
+    meta: { schema_version: SCHEMA_VERSION, source: 'cloudflare-worker-d1', generated_at: kstNowStamp() }
+  };
+}
+
+function stripCellInfo(snap) {
+  const schedules = snap.schedules || {};
+  Object.keys(schedules).forEach(function (coachId) {
+    const grid = schedules[coachId] || {};
+    (grid.columns || []).forEach(function (col) {
+      const cells = col.cells || {};
+      Object.keys(cells).forEach(function (t) {
+        (cells[t].items || []).forEach(function (item) { delete item.info; });
+      });
+    });
+  });
+  return snap;
+}
+
+// =====================================================================
+// 핸들러 — 읽기
+// =====================================================================
+async function handleRoot(c) {
+  return {
+    ok: true,
+    service: SERVICE_NAME,
+    version: SERVICE_VERSION,
+    schema_version: SCHEMA_VERSION,
+    description: '골든테니스라운지 Cloudflare Worker + D1 백엔드 (ChatGPT Custom GPT Actions 용 OpenAPI 제공)',
+    openapi: '/openapi.json',
+    health: '/health',
+    time_kst: kstNowStamp(),
+    endpoints: [
+      'GET /api/load?week=YYYY-MM-DD[&compact=1]',
+      'POST /api/login',
+      'POST /api/schedule/makeup (SUPER_ADMIN)',
+      'POST /api/schedule/command (SUPER_ADMIN)',
+      'POST /api/admin/undo (SUPER_ADMIN)',
+      'POST /api/admin/mark-read (CLUB_ADMIN)',
+      'POST /api/admin/member/save (SUPER_ADMIN)',
+      'POST /api/admin/member/extend (SUPER_ADMIN)',
+      'POST /api/club/vote (회원 pin / 관리자 Bearer)',
+      'POST /api/club/dues/toggle (CLUB_ADMIN)',
+      'POST /api/club/ledger/add (CLUB_ADMIN)'
+    ]
+  };
+}
+
+async function handleHealth(c) {
+  let schema = null;
+  try {
+    const row = await dbFirst(c.env, "SELECT value FROM schema_meta WHERE key = 'schema_version'");
+    schema = row ? row.value : null;
+  } catch (e) {
+    throw new HttpError(500, 'D1 연결을 확인해 주세요: ' + (e && e.message ? e.message : String(e)));
+  }
+  return { ok: true, service: SERVICE_NAME, version: SERVICE_VERSION, schema_version: schema || SCHEMA_VERSION, time_kst: kstNowStamp() };
+}
+
+async function handleLoad(c) {
+  const week = c.url.searchParams.get('week') || '';
+  const compactRaw = String(c.url.searchParams.get('compact') || '').toLowerCase();
+  const compact = (compactRaw === '1' || compactRaw === 'true' || compactRaw === 'yes');
+  const snap = await fetchSnapshot(c.env, week);
+  if (compact) stripCellInfo(snap);
+  return snap;
+}
+
+async function handleLogin(c) {
+  const body = c.body || {};
+  const name = String(body.name === undefined || body.name === null ? '' : body.name).trim();
+  const pin = String(body.pin === undefined || body.pin === null ? '' : body.pin).trim();
+  if (!name || !pin) throw new HttpError(400, '이름과 간편번호를 입력해 주세요.');
+  const rows = await dbAll(c.env, 'SELECT * FROM users WHERE name = ? OR id = ?', [name, name]);
+  let matched = null;
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i].pin) === pin) { matched = rows[i]; break; }
+  }
+  if (!matched) throw new HttpError(401, '이름 또는 간편번호가 맞지 않아요.');
+  const todayISO = kstTodayISO();
+  return {
+    ok: true,
+    user: serializeUser(matched, todayISO),
+    data: await fetchSnapshot(c.env, body.week || undefined)
+  };
+}
+
+// =====================================================================
+// 핸들러 — 스케줄 (SUPER_ADMIN)
+// =====================================================================
+async function handleScheduleMakeup(c) {
+  const env = c.env;
+  const principal = c.principal;
+  const body = c.body || {};
+  const coachId = String(body.coach_id || '').trim() || 'coach_lee';
+  let memberName = String(body.member_name || '').trim();
+  const targetDate = String(body.target_date || '').trim();
+  let targetTime = String(body.target_time || '').trim();
+  const originalDate = String(body.original_date || '').trim() || null;
+  const originalTime = String(body.original_time || '').trim() || null;
+  const reason = String(body.reason || '').trim().slice(0, 100);
+  const changedBy = String(body.changed_by || '').trim() || principal.name;
+
+  if (!memberName || !targetDate || !targetTime) {
+    throw new HttpError(400, '이름, 날짜, 시간을 모두 입력해 주세요.');
+  }
+  if (!isValidISODate(targetDate)) throw new HttpError(400, 'target_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(targetTime);
+  if (!tm) throw new HttpError(400, 'target_time 형식이 올바르지 않아요. (HH:MM)');
+  targetTime = pad2(Number(tm[1])) + ':' + tm[2];
+  if (originalDate && !isValidISODate(originalDate)) throw new HttpError(400, 'original_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  if (originalTime && !/^\d{1,2}:\d{2}$/.test(originalTime)) throw new HttpError(400, 'original_time 형식이 올바르지 않아요. (HH:MM)');
+
+  const coachRow = await dbFirst(env, 'SELECT coach_id FROM coaches WHERE coach_id = ?', [coachId]);
+  if (!coachRow) throw new HttpError(400, '코치를 찾을 수 없어요. (coach_id: coach_lee | coach_ha)');
+
+  memberName = ALIASES[memberName] || memberName;
+  const week = body.week || targetDate;
+
+  const hol = await dbFirst(env, "SELECT reason FROM holidays WHERE (coach_id = 'all' OR coach_id = ?) AND holiday_date = ?", [coachId, targetDate]);
+  if (hol) throw new HttpError(400, targetDate + '은 ' + hol.reason + '라 수업을 잡을 수 없어요.');
+
+  const dup = await dbFirst(env, 'SELECT id FROM lesson_exceptions WHERE coach_id = ? AND member_name = ? AND target_date = ? AND target_time = ?', [coachId, memberName, targetDate, targetTime]);
+  if (dup) throw new HttpError(409, '같은 날짜·시간에 이미 등록된 보강이에요.');
+
+  const stamp = kstNowStamp();
+  const ins = await dbRun(env,
+    "INSERT INTO lesson_exceptions (coach_id, member_name, original_date, original_time, target_date, target_time, duration_minutes, exception_type, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, 20, 'makeup', ?, ?)",
+    [coachId, memberName, originalDate, originalTime, targetDate, targetTime, reason, stamp]);
+  const excId = ins.lastRowId;
+  let cancelId = null;
+  if (originalDate && originalTime) {
+    const ins2 = await dbRun(env,
+      "INSERT INTO lesson_exceptions (coach_id, member_name, original_date, original_time, target_date, target_time, duration_minutes, exception_type, reason, created_at) VALUES (?, ?, ?, ?, NULL, NULL, 20, 'cancel_once', ?, ?)",
+      [coachId, memberName, originalDate, originalTime, targetDate + ' ' + targetTime + ' 보강 이동', stamp]);
+    cancelId = ins2.lastRowId;
+  }
+  const deleteIds = [excId, cancelId].filter(function (x) { return !!x; });
+  const undoPayload = JSON.stringify({ delete_exc_ids: deleteIds });
+  const summary = (originalDate && originalTime ? (originalDate + ' ' + originalTime + ' 일시 결석 → ') : '') +
+    targetDate + ' ' + targetTime + ' 보강 (정규 수업 유지)';
+  await dbRun(env,
+    "INSERT INTO change_history (coach_id, member_name, changed_by, changed_at, original_command, action_type, summary, undo_payload, undone, read_by_lee, read_by_ha, read_by_choi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)",
+    [coachId, memberName, changedBy, stamp, reason || summary, cancelId ? 'MOVE_ONCE' : 'CREATE_MAKEUP', summary, undoPayload]);
+
+  return { ok: true, message: memberName + '님 ' + summary, data: await fetchSnapshot(env, week) };
+}
+
+// ---- 한국어 자연어 명령 파서 -------------------------------------------------
+function findMemberByName(text, users) {
+  const members = users.filter(function (u) { return u.role === 'member'; });
+  const sorted = members.slice().sort(function (a, b) { return basePersonName(b.name).length - basePersonName(a.name).length; });
+  for (let i = 0; i < sorted.length; i++) {
+    const u = sorted[i];
+    const b = basePersonName(u.name);
+    if (text.indexOf(u.name) !== -1 || (b && text.indexOf(b) !== -1)) return u;
+  }
+  const aliasKeys = Object.keys(ALIASES);
+  for (let i = 0; i < aliasKeys.length; i++) {
+    const k = aliasKeys[i];
+    if (text.indexOf(k) !== -1) {
+      const target = ALIASES[k];
+      const u = members.find(function (x) { return x.name === target || basePersonName(x.name) === target; });
+      if (u) return u;
+    }
+  }
+  return null;
+}
+
+function parseKoreanDateFromText(text, yearNum) {
+  const m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(text);
+  if (!m) return null;
+  const iso = String(yearNum) + '-' + pad2(Number(m[1])) + '-' + pad2(Number(m[2]));
+  return isValidISODate(iso) ? iso : null;
+}
+
+function parseKoreanTimeFromText(text) {
+  const mTime = /(\d{1,2}):(\d{2})/.exec(text);
+  if (mTime) return pad2(Number(mTime[1])) + ':' + mTime[2];
+  const mKor = /(?:오후|저녁)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분)?/.exec(text);
+  if (mKor) {
+    let hh = Number(mKor[1]);
+    const mm = Number(mKor[2] || 0);
+    if ((text.indexOf('오후') !== -1 || text.indexOf('저녁') !== -1 || hh <= 9) && hh < 12) hh += 12;
+    return pad2(hh) + ':' + pad2(mm);
+  }
+  return null;
+}
+
+async function handleScheduleCommand(c) {
+  const env = c.env;
+  const principal = c.principal;
+  const body = c.body || {};
+  const text = String(body.text || '').trim();
+  const coachId = String(body.coach_id || '').trim() || 'coach_lee';
+  const changedBy = String(body.changed_by || '').trim() || principal.name || '관리자';
+  const ws = mondayOf(normalizeWeekParam(body.week || ''));
+  if (!text) throw new HttpError(400, '명령을 입력해 주세요.');
+
+  // (0) 확장 의도 — 회원 연장 / 회비 납부 / 부상·휴회 (v6, 관리자 전용)
+  //     날짜+시간이 들어간 스케줄 명령(보강·결석·취소·빈자리)은 이 확장 의도보다 먼저 스케줄 규칙으로 처리한다.
+  const hasClockTime = /(\d{1,2}):(\d{2})/.test(text);
+  const isScheduleish = hasClockTime || text.indexOf('보강') !== -1 || text.indexOf('결석') !== -1 ||
+    text.indexOf('취소') !== -1 || text.indexOf('빈자리') !== -1 || text.indexOf('빈 시간') !== -1;
+  const looksLikeExtend = text.indexOf('연장') !== -1 && !isScheduleish;
+  const looksLikeDues = !isScheduleish && (text.indexOf('회비') !== -1 || text.indexOf('납부') !== -1 || text.indexOf('입금') !== -1 || text.indexOf('미납') !== -1);
+  const looksLikePause = !isScheduleish && (text.indexOf('부상') !== -1 || text.indexOf('휴회') !== -1 || text.indexOf('휴원') !== -1 || text.indexOf('복귀') !== -1);
+
+  if (looksLikeExtend || looksLikeDues || looksLikePause) {
+    const userRows = await dbAll(env, 'SELECT * FROM users');
+    const targetUser = findMemberByName(text, userRows);
+
+    if (looksLikeExtend) {
+      if (!targetUser) throw new HttpError(400, "연장할 회원을 찾지 못했어요. 예: '윤정호 4주 연장 완료'");
+      const payFromText = parseKoreanDateFromText(text, kstYear());
+      const res = await performExtendMember(env, principal, {
+        user_id: targetUser.id, payment_date: payFromText || undefined, note: text, week: ws
+      });
+      return { ok: true, mode: 'write', intent: 'member_extend', message: res.message, data: res.data };
+    }
+
+    if (looksLikeDues) {
+      if (!targetUser) throw new HttpError(400, "회비를 처리할 회원을 찾지 못했어요. 예: '김규수 1월 회비 납부 처리해 줘'");
+      let room = '';
+      if (text.indexOf('비기너스') !== -1) room = 'beginners';
+      else if (text.indexOf('메인') !== -1) room = 'main';
+      else if (targetUser.club_room === 'beginners') room = 'beginners';
+      else if (targetUser.club_room === 'main' || targetUser.club_room === 'both') room = 'main';
+      if (!room) throw new HttpError(400, '이 회원은 클럽방 배정이 없어 회비를 처리할 수 없어요. (메인/비기너스 방을 지정해 주세요)');
+      const mm = /(\d{1,2})\s*월/.exec(text);
+      const monthLabel = mm ? (String(kstYear()) + '-' + pad2(Number(mm[1]))) : undefined;
+      const wantUnpaid = text.indexOf('미납') !== -1 || text.indexOf('취소') !== -1 || text.indexOf('해제') !== -1;
+      const res = await setClubDues(env, { room: room, user_id: targetUser.id, paid: wantUnpaid ? 0 : 1, month_label: monthLabel, week: ws });
+      return { ok: true, mode: 'write', intent: 'club_dues', message: res.message, data: res.data };
+    }
+
+    // pause
+    if (!targetUser) throw new HttpError(400, "휴회로 바꿀 회원을 찾지 못했어요. 예: '박수정 부상 휴회로 바꿔 줘'");
+    let newStatus = 'paused';
+    if (text.indexOf('복귀') !== -1 || text.indexOf('정상') !== -1 || text.indexOf('해제') !== -1) newStatus = 'active';
+    else if (text.indexOf('부상') !== -1) newStatus = 'injury';
+    const noteText = newStatus === 'active' ? '' : text.slice(0, 100);
+    await dbRun(env, 'UPDATE users SET pause_status = ?, pause_note = ? WHERE id = ?', [newStatus, noteText, targetUser.id]);
+    const disp = basePersonName(targetUser.name);
+    let msg;
+    if (newStatus === 'active') msg = disp + '님을 정상 수강으로 되돌렸어요 (D-7·D-0 갱신 알림 다시 활성).';
+    else msg = disp + '님을 ' + PAUSE_LABELS[newStatus] + '로 바꿨어요 (자동 탈퇴·갱신 알림 보류).';
+    if ((targetUser.pause_status || 'active') === newStatus) msg += ' (이미 같은 상태였어요)';
+    return { ok: true, mode: 'write', intent: 'pause_update', message: msg, data: await fetchSnapshot(env, ws) };
+  }
+
+  // (1) 빈자리 조회 (app.py 와 동일)
+  if (text.indexOf('빈자리') !== -1 || text.indexOf('빈 시간') !== -1) {
+    const snap = await fetchSnapshot(env, ws);
+    const grid = snap.schedules[coachId] || {};
+    const empties = [];
+    (grid.columns || []).slice(0, 5).forEach(function (col) {
+      const free = (grid.weekday_slots || []).filter(function (t) { return !col.cells[t].items.length; });
+      if (free.length) {
+        empties.push(col.day_name + '(' + col.short_date + '): ' + free.slice(0, 5).join(', ') + (free.length > 5 ? '…' : ''));
+      }
+    });
+    return { ok: true, mode: 'query', message: '평일 빈자리 — ' + (empties.length ? empties.join(' / ') : '없음'), data: snap };
+  }
+
+  // (2) 날짜·시간 추출 — app.py 와 동일 규칙
+  let targetDate = null;
+  let targetTime = parseKoreanTimeFromText(text);
+  const Y = kstYear();
+  const mDate = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(text);
+  const mDow = /(월|화|수|목|금|토|일)(?:요일)?/.exec(text);
+  if (mDate) {
+    const iso = Y + '-' + pad2(Number(mDate[1])) + '-' + pad2(Number(mDate[2]));
+    if (!isValidISODate(iso)) throw new HttpError(400, '날짜를 확인해 주세요.');
+    targetDate = iso;
+  } else if (mDow) {
+    const base = (text.indexOf('다음 주') !== -1 || text.indexOf('다음주') !== -1) ? addDaysISO(ws, 7) : ws;
+    targetDate = addDaysISO(base, WEEKDAY_MAP[mDow[1]]);
+  } else {
+    throw new HttpError(400, "날짜나 요일을 찾지 못했어요. 예: '김지연 1월 8일 17:20 보강 넣어줘'");
+  }
+  if (!targetTime) throw new HttpError(400, "시간을 찾지 못했어요. 예: '17:20' 또는 '오후 5시 20분'");
+
+  // 회원 이름: 등록 회원 이름/별칭을 먼저 찾고, 없으면 첫 토큰 사용 (= app.py 규칙과 동일한 폴백)
+  const userRows = await dbAll(env, 'SELECT * FROM users');
+  const matchedUser = findMemberByName(text, userRows);
+  let memberName;
+  if (matchedUser) {
+    memberName = basePersonName(matchedUser.name);
+  } else {
+    const firstTok = text.split(/\s+/)[0].split('님').join('').split('회원').join('');
+    memberName = ALIASES[firstTok] || firstTok;
+    if (memberName.length < 2) throw new HttpError(400, "회원 이름을 앞에 적어 주세요. 예: '김지연 1월 8일 17:20 보강'");
+  }
+
+  // (3) 일시 결석(취소) 처리
+  if (text.indexOf('취소') !== -1 || text.indexOf('결석') !== -1 || text.indexOf('비워') !== -1) {
+    const stamp = kstNowStamp();
+    const ins = await dbRun(env,
+      "INSERT INTO lesson_exceptions (coach_id, member_name, original_date, original_time, target_date, target_time, duration_minutes, exception_type, reason, created_at) VALUES (?, ?, ?, ?, NULL, NULL, 20, 'cancel_once', ?, ?)",
+      [coachId, memberName, targetDate, targetTime, text, stamp]);
+    const excId = ins.lastRowId;
+    const summary = targetDate + ' ' + targetTime + ' 일시 결석 처리 (정규 수업 유지)';
+    await dbRun(env,
+      "INSERT INTO change_history (coach_id, member_name, changed_by, changed_at, original_command, action_type, summary, undo_payload, undone, read_by_lee, read_by_ha, read_by_choi) VALUES (?, ?, ?, ?, ?, 'CANCEL_ONCE', ?, ?, 0, 0, 0, 0)",
+      [coachId, memberName, changedBy, stamp, text, summary, JSON.stringify({ delete_exc_ids: [excId] })]);
+    return { ok: true, mode: 'write', intent: 'cancel_once', message: memberName + ' · ' + summary, data: await fetchSnapshot(env, ws) };
+  }
+
+  // (4) 날짜별 보강 등록
+  const hol = await dbFirst(env, "SELECT reason FROM holidays WHERE (coach_id = 'all' OR coach_id = ?) AND holiday_date = ?", [coachId, targetDate]);
+  if (hol) throw new HttpError(400, targetDate + '은 ' + hol.reason + '라 등록할 수 없어요.');
+  const stamp = kstNowStamp();
+  const ins = await dbRun(env,
+    "INSERT INTO lesson_exceptions (coach_id, member_name, original_date, original_time, target_date, target_time, duration_minutes, exception_type, reason, created_at) VALUES (?, ?, NULL, NULL, ?, ?, 20, 'makeup', ?, ?)",
+    [coachId, memberName, targetDate, targetTime, text, stamp]);
+  const excId = ins.lastRowId;
+  const summary = targetDate + ' ' + targetTime + ' 보강 등록 (정규 수업 유지)';
+  await dbRun(env,
+    "INSERT INTO change_history (coach_id, member_name, changed_by, changed_at, original_command, action_type, summary, undo_payload, undone, read_by_lee, read_by_ha, read_by_choi) VALUES (?, ?, ?, ?, ?, 'CREATE_MAKEUP', ?, ?, 0, 0, 0, 0)",
+    [coachId, memberName, changedBy, stamp, text, summary, JSON.stringify({ delete_exc_ids: [excId] })]);
+  return { ok: true, mode: 'write', intent: 'create_makeup', message: memberName + ' · ' + summary, data: await fetchSnapshot(env, ws) };
+}
+
+// =====================================================================
+// 핸들러 — 관리자 공통 (undo · mark-read · 회원 · 연장)
+// =====================================================================
+async function handleAdminUndo(c) {
+  const env = c.env;
+  const body = c.body || {};
+  const historyId = toInt(body.history_id, 0);
+  if (!historyId) throw new HttpError(400, 'history_id(변경 이력 번호)를 입력해 주세요.');
+  const h = await dbFirst(env, 'SELECT * FROM change_history WHERE id = ?', [historyId]);
+  if (!h || h.undone || !h.undo_payload) throw new HttpError(400, '되돌릴 수 없는 항목이에요.');
+  let payload = {};
+  try { payload = JSON.parse(h.undo_payload); } catch (e) { payload = {}; }
+
+  const stmts = [];
+  const delIds = (payload.delete_exc_ids || []);
+  for (let i = 0; i < delIds.length; i++) {
+    stmts.push(env.DB.prepare('DELETE FROM lesson_exceptions WHERE id = ?').bind(toInt(delIds[i], 0)));
+  }
+  const ext = payload.extend;
+  if (ext) {
+    stmts.push(env.DB.prepare('UPDATE users SET end_date = ?, payment_date = ?, renewal_status = ?, total_sessions = ?, alert_d7_sent = ?, alert_d0_sent = ? WHERE id = ?')
+      .bind(ext.end_date === undefined ? null : ext.end_date, ext.payment_date === undefined ? null : ext.payment_date,
+        ext.renewal_status === undefined ? null : ext.renewal_status, ext.total_sessions === undefined ? null : ext.total_sessions,
+        ext.alert_d7_sent || 0, ext.alert_d0_sent || 0, ext.user_id));
+    const createdRegs = ext.reg_created || [];
+    for (let i = 0; i < createdRegs.length; i++) {
+      stmts.push(env.DB.prepare('DELETE FROM regular_lessons WHERE id = ?').bind(toInt(createdRegs[i], 0)));
+    }
+    const prevRegs = ext.reg_prev || [];
+    for (let i = 0; i < prevRegs.length; i++) {
+      const rp = prevRegs[i];
+      stmts.push(env.DB.prepare('UPDATE regular_lessons SET effective_until = ? WHERE id = ?').bind(rp.effective_until === undefined ? null : rp.effective_until, toInt(rp.id, 0)));
+    }
+  }
+  stmts.push(env.DB.prepare('UPDATE change_history SET undone = 1 WHERE id = ?').bind(historyId));
+  await dbBatch(env, stmts);
+  return { ok: true, message: '변경 이력 #' + historyId + ' 을(를) 되돌렸어요.', data: await fetchSnapshot(env, body.week) };
+}
+
+async function handleAdminMarkRead(c) {
+  const env = c.env;
+  const principal = c.principal;
+  const body = c.body || {};
+  const col = READ_COLS[principal.id];
+  if (!col) throw new HttpError(403, '관리자(이광성·하헌범·최유하) 권한이 필요해요.');
+  const cid = body.change_id;
+  if (cid === undefined || cid === null || cid === '') throw new HttpError(400, "change_id 를 입력해 주세요. ('all' 또는 변경 이력 번호)");
+  if (cid === 'all') {
+    await dbRun(env, 'UPDATE change_history SET ' + col + ' = 1');
+  } else {
+    const n = toInt(cid, 0);
+    if (!n) throw new HttpError(400, "change_id 는 'all' 또는 숫자여야 해요.");
+    await dbRun(env, 'UPDATE change_history SET ' + col + ' = 1 WHERE id = ?', [n]);
+  }
+  return { ok: true, message: principal.name + ' 읽음 처리 완료' + (cid === 'all' ? ' (전체)' : ' (#' + cid + ')'), data: await fetchSnapshot(env, body.week) };
+}
+
+async function handleMemberSave(c) {
+  const env = c.env;
+  const principal = c.principal;
+  const body = c.body || {};
+  const todayISO = kstTodayISO();
+
+  const name = String(body.name === undefined || body.name === null ? '' : body.name).trim();
+  const phoneLast4 = String(body.phone_last4 === undefined || body.phone_last4 === null ? '' : body.phone_last4).trim().slice(-4);
+  const classId = String(body.class_id === undefined || body.class_id === null || body.class_id === '' ? 'wd2_2' : body.class_id).trim() || 'wd2_2';
+  const termWeeks = toInt(body.term_weeks, 4);
+  let startDate = String(body.start_date === undefined || body.start_date === null ? '' : body.start_date).trim() || todayISO;
+  let endDate = String(body.end_date === undefined || body.end_date === null ? '' : body.end_date).trim();
+  const fixedSlot = String(body.fixed_slot === undefined || body.fixed_slot === null ? '' : body.fixed_slot).trim();
+  const coach = String(body.coach === undefined || body.coach === null ? '' : body.coach).trim() || '이광성 코치';
+  const makeupLeft = (body.makeup_left !== undefined && body.makeup_left !== null && body.makeup_left !== '') ? toInt(body.makeup_left, 2) : 2;
+  const clubRoom = ['none', 'beginners', 'main', 'both'].indexOf(body.club_room) !== -1 ? body.club_room : 'none';
+  const pauseStatus = ['active', 'injury', 'paused'].indexOf(body.pause_status) !== -1 ? body.pause_status : 'active';
+  const pauseNote = String(body.pause_note === undefined || body.pause_note === null ? '' : body.pause_note).trim().slice(0, 100);
+  const renewalInput = ['extended', 'pending', 'unpaid'].indexOf(body.renewal_status) !== -1 ? body.renewal_status : null;
+  let paymentInput = (body.payment_date !== undefined && body.payment_date !== null) ? String(body.payment_date).trim() : '';
+
+  if (!name || phoneLast4.length < 4) throw new HttpError(400, '이름과 휴대폰 뒷자리 4자리를 입력해 주세요.');
+  if (termWeeks < 1 || termWeeks > 520) throw new HttpError(400, 'term_weeks(수강 주 수)는 1~520 사이 숫자여야 해요.');
+  if (!isValidISODate(startDate)) throw new HttpError(400, 'start_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  if (endDate && !isValidISODate(endDate)) throw new HttpError(400, 'end_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  if (paymentInput && !isValidISODate(paymentInput)) throw new HttpError(400, 'payment_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  if (!endDate) endDate = addDaysISO(startDate, termWeeks * 7 - 1);
+
+  const uid = String(body.id === undefined || body.id === null ? '' : body.id).trim() || ('m_' + Date.now());
+  const existing = await dbFirst(env, 'SELECT * FROM users WHERE id = ?', [uid]);
+  const paymentDate = paymentInput || (existing && existing.payment_date) || startDate;
+  const renewalStatus = renewalInput || (existing && existing.renewal_status) || 'pending';
+
+  let totalSessions;
+  const totalIn = body.total_sessions;
+  if (totalIn !== undefined && totalIn !== null && String(totalIn).trim() !== '') {
+    totalSessions = toInt(totalIn, null);
+    if (!totalSessions || totalSessions < 1) throw new HttpError(400, 'total_sessions 는 1 이상의 숫자여야 해요.');
+  } else if (existing && existing.total_sessions !== null && existing.total_sessions !== undefined &&
+      existing.class_id === classId && Number(existing.term_weeks || 4) === termWeeks) {
+    totalSessions = parseInt(existing.total_sessions, 10);
+  } else {
+    totalSessions = totalSessionsForClass(classId, termWeeks);
+  }
+
+  if (existing) {
+    await dbRun(env,
+      'UPDATE users SET name = ?, phone_last4 = ?, pin = ?, class_id = ?, term_weeks = ?, start_date = ?, end_date = ?, payment_date = ?, renewal_status = ?, total_sessions = ?, coach = ?, fixed_slot = ?, makeup_left = ?, club_room = ?, pause_status = ?, pause_note = ?, is_sample = 0 WHERE id = ?',
+      [name, phoneLast4, phoneLast4, classId, termWeeks, startDate, endDate, paymentDate, renewalStatus, totalSessions, coach, fixedSlot, makeupLeft, clubRoom, pauseStatus, pauseNote, uid]);
+  } else {
+    await dbRun(env,
+      "INSERT INTO users (id, name, role, phone_last4, pin, class_id, term_weeks, start_date, end_date, payment_date, renewal_status, total_sessions, coach, fixed_slot, makeup_left, club_room, pause_status, pause_note, alert_d7_sent, alert_d0_sent, is_sample) VALUES (?, ?, 'member', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)",
+      [uid, name, phoneLast4, phoneLast4, classId, termWeeks, startDate, endDate, paymentDate, renewalStatus, totalSessions, coach, fixedSlot, makeupLeft, clubRoom, pauseStatus, pauseNote]);
+  }
+
+  // 달력 기반 4주 자동 반영: 이 회원의 요일·시간 슬롯을 수강 기간에 맞춰 시간표에 유지/등록
+  const sync = await syncMemberCalendar(env, coachIdFromName(coach), name, startDate, endDate, fixedSlot, classId);
+
+  // 2026 회칙 가입비/재가입비 안내 (신규 = 가입비 100,000원 / 유예 초과 후 재등록 = 재가입비 200,000원)
+  let fee = null;
+  if (!existing) {
+    fee = { type: 'join', label: '신규 가입비', amount: BYLAWS.join_fee };
+  } else {
+    const prev = serializeUser(existing, todayISO);
+    if (prev.is_expired && pauseStatus === 'active' && endDate >= todayISO) {
+      fee = { type: 'rejoin', label: '재가입비 (14일 유예 초과 후 재등록)', amount: BYLAWS.rejoin_fee };
+    }
+  }
+  const disp = basePersonName(name);
+  let message = disp + ' 회원 저장 완료 (만료 ' + endDate + ' · 결제일 ' + paymentDate +
+    ' · ' + (RENEWAL_LABELS[renewalStatus] || renewalStatus) + (totalSessions ? ' · ' + totalSessions + '회' : '') + ')';
+  if (fee) message += ' · ' + fee.label + ' ' + fmtWon(fee.amount) + '원 대상';
+  if (sync.created && sync.created.length) message += ' · 4주 달력 슬롯 ' + sync.created.length + '개 자동 등록';
+
+  return {
+    ok: true,
+    message: message,
+    fee: fee,
+    calendar_sync: sync,
+    saved_by: principal.name,
+    data: await fetchSnapshot(env, body.week)
+  };
+}
+
+async function performExtendMember(env, principal, input) {
+  // [+4주 달력 연장] 결제일 확인 + 만료일 +28일 + 총 회차 +한 사이클 + 4주 달력 슬롯 반영 + 이력 기록
+  const todayISO = kstTodayISO();
+  const userKey = input.user_id !== undefined && input.user_id !== null ? String(input.user_id).trim() : '';
+  const memberNameKey = input.member_name !== undefined && input.member_name !== null ? String(input.member_name).trim() : '';
+
+  let u = null;
+  if (userKey) {
+    u = await dbFirst(env, 'SELECT * FROM users WHERE id = ?', [userKey]);
+  } else if (memberNameKey) {
+    const rows = await dbAll(env, "SELECT * FROM users WHERE role = 'member'");
+    const target = memberNameKey;
+    u = rows.find(function (r) {
+      return r.name === target || basePersonName(r.name) === target || lessonMatchesNames(r.name, new Set([target]));
+    }) || null;
+  }
+  if (!u) throw new HttpError(404, '연장할 회원을 찾지 못했어요. (user_id 또는 member_name 을 확인해 주세요)');
+  if ((u.role || 'member') !== 'member') throw new HttpError(400, '회원만 연장할 수 있어요.');
+
+  let payDate = input.payment_date !== undefined && input.payment_date !== null ? String(input.payment_date).trim() : '';
+  if (payDate && !isValidISODate(payDate)) throw new HttpError(400, 'payment_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  payDate = payDate || todayISO;
+  const note = String(input.note || '').trim().slice(0, 100);
+
+  const ext = calcExtendWindow(u.end_date, todayISO);
+  const cyc = cycleSessionsForClass(u.class_id);
+  const prevTotal = u.total_sessions;
+  const baseTotal = (prevTotal !== null && prevTotal !== undefined) ? parseInt(prevTotal, 10) : (totalSessionsForClass(u.class_id, u.term_weeks) || 0);
+  const newTotal = baseTotal + cyc;
+
+  const sync = await syncMemberCalendar(env, coachIdFromName(u.coach), u.name || '', ext.window_start, ext.window_end, u.fixed_slot || '', u.class_id || '');
+
+  const prevState = {
+    user_id: u.id,
+    end_date: (u.end_date === undefined ? null : u.end_date),
+    payment_date: (u.payment_date === undefined ? null : u.payment_date),
+    renewal_status: (u.renewal_status === undefined ? null : u.renewal_status),
+    total_sessions: (u.total_sessions === undefined ? null : u.total_sessions),
+    alert_d7_sent: u.alert_d7_sent || 0,
+    alert_d0_sent: u.alert_d0_sent || 0,
+    reg_prev: sync.updated,
+    reg_created: sync.created
+  };
+
+  await dbRun(env, "UPDATE users SET end_date = ?, payment_date = ?, renewal_status = 'extended', total_sessions = ?, alert_d7_sent = 0, alert_d0_sent = 0 WHERE id = ?",
+    [ext.new_end, payDate, newTotal, u.id]);
+
+  const stamp = kstNowStamp();
+  const summary = '결제일 ' + payDate + ' · 4주 달력 연장 ' + ext.window_start + ' ~ ' + ext.window_end + ' (만료 ' + ext.new_end + ')';
+  await dbRun(env,
+    "INSERT INTO change_history (coach_id, member_name, changed_by, changed_at, original_command, action_type, summary, undo_payload, undone, read_by_lee, read_by_ha, read_by_choi) VALUES (?, ?, ?, ?, ?, 'EXTEND_4W', ?, ?, 0, 0, 0, 0)",
+    [coachIdFromName(u.coach), basePersonName(u.name || ''), principal.name, stamp, note || summary, summary, JSON.stringify({ extend: prevState })]);
+
+  const disp = basePersonName(u.name || '');
+  return {
+    message: disp + '님 +4주 달력 연장 완료 (만료 ' + ext.new_end + ', 결제일 ' + payDate + ')',
+    extend: ext,
+    total_sessions: newTotal,
+    data: await fetchSnapshot(env, input.week)
+  };
+}
+
+async function handleMemberExtend(c) {
+  const body = c.body || {};
+  const res = await performExtendMember(c.env, c.principal, {
+    user_id: body.user_id !== undefined ? body.user_id : body.id,
+    member_name: body.member_name,
+    payment_date: body.payment_date,
+    note: body.note,
+    week: body.week
+  });
+  return {
+    ok: true,
+    message: res.message,
+    extend: res.extend,
+    total_sessions: res.total_sessions,
+    changed_by: c.principal.name,
+    data: res.data
+  };
+}
+
+// =====================================================================
+// 핸들러 — 클럽방
+// =====================================================================
+async function handleClubVote(c) {
+  const env = c.env;
+  const request = c.request;
+  const body = c.body || {};
+  const room = body.room;
+  const optionId = toInt(body.option_id, 0);
+  if (room !== 'main' && room !== 'beginners') throw new HttpError(400, '투표 정보가 올바르지 않아요. (room: main | beginners)');
+  if (!optionId) throw new HttpError(400, '투표 정보가 올바르지 않아요. (option_id 필요)');
+
+  const admin = adminFromRequest(request, env);
+  let voter = null;
+  if (admin) {
+    // 관리자 Bearer 키로 호출 → 키 주인 본인으로 투표 (user_id 를 임의로 바꿔 투표할 수 없음)
+    voter = await dbFirst(env, 'SELECT * FROM users WHERE id = ?', [admin.id]);
+  } else {
+    const rawUser = String(body.user_id || '').trim();
+    const rawName = String(body.name || '').trim();
+    const pin = String(body.pin === undefined || body.pin === null ? '' : body.pin).trim();
+    if (!rawUser && !rawName) throw new HttpError(400, '투표 정보가 올바르지 않아요. (user_id 또는 name + 간편번호 pin 필요)');
+    if (!pin) throw new HttpError(401, '투표는 본인 확인(간편번호 pin)이 필요해요.');
+    if (rawUser) voter = await dbFirst(env, 'SELECT * FROM users WHERE id = ?', [rawUser]);
+    else voter = await dbFirst(env, 'SELECT * FROM users WHERE name = ? OR id = ?', [rawName, rawName]);
+    if (!voter) throw new HttpError(404, '사용자를 찾을 수 없어요.');
+    if (String(voter.pin === undefined || voter.pin === null ? '' : voter.pin) !== pin) throw new HttpError(401, '간편번호가 맞지 않아요.');
+  }
+  if (!voter) throw new HttpError(404, '사용자를 찾을 수 없어요.');
+
+  const su = serializeUser(voter, kstTodayISO());
+  // 회칙 제5조 2항: 종료 후 14일 유예 내에는 자격 유지, 14일 초과(자동 탈퇴) 또는 해당 방 자격 없으면 403.
+  // 부상/휴회 중에는 자동 탈퇴가 보류되므로 자격을 유지한다.
+  if (su.role !== 'admin' && (su.is_expired || (su.active_rooms || []).indexOf(room) === -1)) {
+    throw new HttpError(403, '수업이 종료되었거나 해당 방 자격이 없어 투표할 수 없어요. (14일 유예 초과 자동 탈퇴 · 부상/휴회 중에는 보류)');
+  }
+
+  const opt = await dbFirst(env, 'SELECT * FROM poll_options WHERE id = ?', [optionId]);
+  if (!opt || opt.room !== room) throw new HttpError(400, '이 방의 투표 항목이 아니에요. (poll_options 의 id·room 확인)');
+
+  await dbRun(env,
+    'INSERT INTO poll_votes (room, user_id, user_name, option_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(room, user_id) DO UPDATE SET option_id = excluded.option_id, updated_at = excluded.updated_at',
+    [room, voter.id, voter.name, optionId, kstNowStamp()]);
+
+  return {
+    ok: true,
+    message: basePersonName(voter.name) + '님이 ' + ROOM_LABELS[room] + ' 투표: ' + opt.label + ' (' + opt.time_label + ')',
+    data: await fetchSnapshot(env, body.week)
+  };
+}
+
+async function setClubDues(env, input) {
+  const room = input.room;
+  if (room !== 'main' && room !== 'beginners') throw new HttpError(400, 'room 은 main 또는 beginners 여야 해요.');
+  const uid = String(input.user_id === undefined || input.user_id === null ? '' : input.user_id).trim();
+  if (!uid) throw new HttpError(400, 'user_id(회원 ID)를 입력해 주세요.');
+  const user = await dbFirst(env, 'SELECT * FROM users WHERE id = ?', [uid]);
+  if (!user) throw new HttpError(404, '회원을 찾을 수 없어요.');
+  const row = await dbFirst(env, 'SELECT * FROM club_dues WHERE room = ? AND user_id = ?', [room, uid]);
+
+  let newPaid;
+  const paidIn = input.paid;
+  if (paidIn === undefined || paidIn === null || paidIn === '') {
+    newPaid = (row && row.paid) ? 0 : 1; // 토글
+  } else {
+    newPaid = toBoolFlag(paidIn);
+  }
+  let monthLabel = (input.month_label !== undefined && input.month_label !== null) ? String(input.month_label).trim() : '';
+  if (monthLabel && !/^\d{4}-\d{2}$/.test(monthLabel)) throw new HttpError(400, 'month_label 형식이 올바르지 않아요. (YYYY-MM)');
+  if (!monthLabel) monthLabel = (row && row.month_label) || kstMonthLabel();
+  const amount = (row && row.amount) ? Number(row.amount) : BYLAWS.monthly_dues;
+  const paidDate = newPaid ? kstTodayISO() : '';
+
+  await dbRun(env,
+    'INSERT INTO club_dues (room, user_id, month_label, amount, paid, paid_date) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(room, user_id) DO UPDATE SET month_label = excluded.month_label, paid = excluded.paid, paid_date = excluded.paid_date',
+    [room, uid, monthLabel, amount, newPaid, paidDate]);
+
+  const wasPaid = row ? (row.paid ? 1 : 0) : null;
+  let message = basePersonName(user.name) + ' ' + monthLabel + ' 회비 ' + (newPaid ? '납부 완료' : '미납') + ' (' + ROOM_LABELS[room] + ' · ' + fmtWon(amount) + '원)';
+  if (wasPaid !== null && wasPaid === newPaid) message += ' — 이미 같은 상태였어요';
+  return { message: message, data: await fetchSnapshot(env, input.week) };
+}
+
+async function handleClubDuesToggle(c) {
+  const body = c.body || {};
+  const res = await setClubDues(c.env, {
+    room: body.room, user_id: body.user_id, paid: body.paid, month_label: body.month_label, week: body.week
+  });
+  return { ok: true, message: res.message, changed_by: c.principal.name, data: res.data };
+}
+
+async function handleClubLedgerAdd(c) {
+  const env = c.env;
+  const body = c.body || {};
+  const room = body.room;
+  const kind = (body.kind === 'in' || body.kind === 'out') ? body.kind : 'out';
+  const title = String(body.title === undefined || body.title === null ? '' : body.title).trim();
+  const amount = toInt(body.amount, 0);
+  const memo = String(body.memo === undefined || body.memo === null ? '' : body.memo).trim().slice(0, 80);
+  let entryDate = String(body.entry_date === undefined || body.entry_date === null ? '' : body.entry_date).trim() || kstTodayISO();
+  if (!isValidISODate(entryDate)) throw new HttpError(400, 'entry_date 형식이 올바르지 않아요. (YYYY-MM-DD)');
+  if ((room !== 'main' && room !== 'beginners') || !title || amount <= 0) {
+    throw new HttpError(400, '내역과 금액을 입력해 주세요. (room: main | beginners, title, amount > 0)');
+  }
+  await dbRun(env, 'INSERT INTO club_ledger (room, entry_date, kind, title, amount, memo) VALUES (?, ?, ?, ?, ?, ?)',
+    [room, entryDate, kind, title, amount, memo]);
+  return {
+    ok: true,
+    message: ROOM_LABELS[room] + ' ' + (kind === 'in' ? '입금' : '지출') + ' ' + fmtWon(amount) + '원 · ' + title + ' 기록 완료',
+    changed_by: c.principal.name,
+    data: await fetchSnapshot(env, body.week)
+  };
+}
+
+// =====================================================================
+// OpenAPI 3.1 (ChatGPT Custom GPT Actions) — openapi.json 을 그대로 서빙
+// =====================================================================
+function handleOpenapi(c) {
+  const doc = JSON.parse(JSON.stringify(OPENAPI_DOC));
+  const origin = new URL(c.request.url).origin;
+  doc.servers = [{ url: origin, description: '이 Worker 주소 (요청 도메인 자동 반영)' }];
+  return doc;
+}
+
+// =====================================================================
+// 라우터
+// =====================================================================
+const ROUTES = [
+  { path: '/', methods: { GET: handleRoot } },
+  { path: '/health', methods: { GET: handleHealth } },
+  { path: '/openapi.json', methods: { GET: handleOpenapi } },
+  { path: '/api/load', methods: { GET: handleLoad } },
+  { path: '/api/login', methods: { POST: handleLogin } },
+  { path: '/api/schedule/makeup', methods: { POST: handleScheduleMakeup }, auth: 'super' },
+  { path: '/api/schedule/command', methods: { POST: handleScheduleCommand }, auth: 'super' },
+  { path: '/api/admin/undo', methods: { POST: handleAdminUndo }, auth: 'super' },
+  { path: '/api/admin/mark-read', methods: { POST: handleAdminMarkRead }, auth: 'club' },
+  { path: '/api/admin/member/save', methods: { POST: handleMemberSave }, auth: 'super' },
+  { path: '/api/admin/member/extend', methods: { POST: handleMemberExtend }, auth: 'super' },
+  { path: '/api/club/vote', methods: { POST: handleClubVote } },
+  { path: '/api/club/dues/toggle', methods: { POST: handleClubDuesToggle }, auth: 'club' },
+  { path: '/api/club/ledger/add', methods: { POST: handleClubLedgerAdd }, auth: 'club' }
+];
+
+function describeError(e) {
+  const msg = e && e.message ? String(e.message) : String(e);
+  if (/CHECK constraint failed|NOT NULL constraint failed|UNIQUE constraint failed|FOREIGN KEY constraint failed/i.test(msg)) {
+    return { status: 400, message: '입력값이 데이터베이스 제약과 맞지 않아요: ' + msg };
+  }
+  return null;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    let pathname = url.pathname.replace(/\/+$/, '');
+    if (!pathname) pathname = '/';
+    if (pathname === '/index.html') pathname = '/';
+    const method = request.method.toUpperCase();
+
+    if (method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+
+    try {
+      const route = ROUTES.find(function (r) { return r.path === pathname; });
+      if (!route) {
+        return jsonResponse({ ok: false, error: '요청한 주소를 찾을 수 없어요: ' + pathname }, 404, request, env);
+      }
+      const handler = route.methods[method];
+      if (!handler) {
+        return jsonResponse({ ok: false, error: method + ' 메서드는 지원하지 않아요. 허용: ' + Object.keys(route.methods).join(', ') }, 405, request, env);
+      }
+
+      const c = { request: request, env: env, url: url, body: {}, principal: null };
+      if (route.auth === 'super' || route.auth === 'club') {
+        c.principal = requireAdmin(request, env, route.auth === 'super');
+      }
+      if (method === 'POST') c.body = await readJsonBody(request);
+
+      const result = await handler(c);
+      return jsonResponse(result, 200, request, env);
+    } catch (e) {
+      if (e instanceof HttpError) {
+        return jsonResponse({ ok: false, error: e.message }, e.status, request, env);
+      }
+      const mapped = describeError(e);
+      if (mapped) return jsonResponse({ ok: false, error: mapped.message }, mapped.status, request, env);
+      return jsonResponse({ ok: false, error: '서버 오류가 발생했어요: ' + (e && e.message ? e.message : String(e)) }, 500, request, env);
+    }
+  }
+};
+
+// ==== OPENAPI_DOC_START (openapi.json 원본 — scripts/sync_openapi.py 로 동기화) ====
+const OPENAPI_DOC = {"openapi":"3.1.0","info":{"title":"골든테니스라운지 관리 API","summary":"Golden Tennis Lounge 관리 백엔드 — ChatGPT Custom GPT Actions 용","description":"골든테니스라운지(인천 부평구 삼산동)의 레슨 시간표·회원·클럽방(메인클럽방/비기너스방)을 관리하는 API입니다. 호출한 Bearer API 키의 주인이 누구인지(이광성·하헌범 = 전체 관리 SUPER_ADMIN, 최유하 = 클럽방 총괄 CLUB_ADMIN)에 따라 권한이 자동으로 정해집니다. 모든 날짜는 YYYY-MM-DD, 시각은 24시간제 HH:MM, 주(week)는 그 주 월요일을 기준으로 합니다.","version":"6.0.0"},"servers":[{"url":"https://golden-tennis-api.YOUR-SUBDOMAIN.workers.dev","description":"배포 후 Worker 주소. Worker 가 직접 서빙하는 /openapi.json 을 가져오면 요청 도메인이 자동으로 채워집니다."}],"security":[{"bearerAuth":[]}],"tags":[{"name":"read","description":"현황 조회·로그인"},{"name":"schedule","description":"시간표·보강·자연어 명령 (이광성·하헌범 전용)"},{"name":"admin","description":"변경 이력·회원·연장 (권한별)"},{"name":"club","description":"클럽방 회비·금전출납부·투표"}],"paths":{"/api/load":{"get":{"operationId":"loadSnapshot","tags":["read"],"summary":"전체 현황 불러오기 (시간표·회원·클럽방)","description":"골든테니스라운지 전체 현황을 한 번에 불러옵니다: 주간 시간표(이광성·하헌범 코치), 회원(결제일·연장 여부·회차), 변경 이력, D-7/D-0 만료 알림, 메인/비기너스 클럽방(원장·회비·투표). week는 그 주의 아무 날짜(보통 월요일, YYYY-MM-DD)이며 생략하면 이번 주. compact=1이면 시간표 칸의 상세 info를 생략합니다.","x-openai-isConsequential":false,"parameters":[{"name":"week","in":"query","required":false,"description":"조회할 주의 날짜 (YYYY-MM-DD). 생략 시 오늘(한국시간)이 속한 주의 월요일.","schema":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}},{"name":"compact","in":"query","required":false,"description":"1이면 시간표 칸의 상세 info(회차·결제일 등)를 생략해 응답을 가볍게 합니다.","schema":{"type":"string","enum":["0","1"]}}],"responses":{"200":{"description":"전체 현황 스냅샷 (ok 래퍼 없이 스냅샷 객체 자체)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Snapshot"}}}},"500":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/login":{"post":{"operationId":"loginMember","tags":["read"],"summary":"회원/관리자 간편번호 로그인 확인","description":"이름(또는 아이디)과 간편번호(PIN)로 앱 로그인을 확인하고 회원 정보와 전체 현황(data)을 돌려줍니다. 관리자 간편번호: 이광성 0779 · 하헌범 1111 · 최유하 2222. 회원 본인 확인이 필요할 때만 쓰고, 보통의 조회는 loadSnapshot을 쓰세요.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","description":"회원 이름 또는 아이디 (예: 김지연, admin_lee)"},"pin":{"type":"string","description":"간편번호 (예: 1234)"},"week":{"type":"string","description":"함께 돌려받을 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["name","pin"]}}}},"responses":{"200":{"description":"로그인 성공 — user(회원 정보)와 data(전체 현황)","content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean"},"user":{"$ref":"#/components/schemas/User"},"data":{"$ref":"#/components/schemas/Snapshot"}},"required":["ok"]}}}},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/schedule/makeup":{"post":{"operationId":"createMakeup","tags":["schedule"],"summary":"보강 수업 등록 (이동 포함)","description":"보강 수업을 특정 날짜·시간에 등록합니다. original_date/original_time을 함께 주면 원래 정규 수업은 '일시 결석(cancel_once)'으로 표시하고 보강으로 이동합니다(정규 수업은 유지). 공휴일·중복 보강이면 오류. 이광성·하헌범(SUPER_ADMIN)만 가능하고 최유하 키는 403입니다.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"member_name":{"type":"string","description":"회원 이름 (예: 김지연, 하준이→남하준 별칭 자동 변환)"},"target_date":{"type":"string","description":"보강 날짜 (YYYY-MM-DD)"},"target_time":{"type":"string","description":"보강 시간 (HH:MM, 20분 단위. 예: 17:20)"},"original_date":{"type":"string","description":"원래 수업 날짜 (선택 — 수업을 옮길 때)"},"original_time":{"type":"string","description":"원래 수업 시간 (선택 — 수업을 옮길 때. 예: 17:00)"},"coach_id":{"type":"string","enum":["coach_lee","coach_ha"],"description":"코치 (기본 coach_lee = 이광성 코치)"},"reason":{"type":"string","description":"사유 메모 (선택, 100자)"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["member_name","target_date","target_time"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"},"409":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/schedule/command":{"post":{"operationId":"runKoreanCommand","tags":["schedule"],"summary":"한국어 자연어 명령 실행 (보강·취소·빈자리·연장·회비·휴회)","description":"한국어 한 문장을 그대로 넣어 실행합니다(SUPER_ADMIN 전용). 예: '김지연 1월 8일 17:20 보강 넣어 줘' · '김지연 1월 5일 17:00 결석 처리' · '이번 주 빈자리' · '윤정호 4주 연장 완료' · '김규수 1월 회비 납부 처리해 줘' · '박수정 부상 휴회로 바꿔 줘'. 응답의 message를 그대로 보고하세요.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"text":{"type":"string","description":"한국어 명령 원문 (예: 김지연 1월 8일 17:20 보강 넣어 줘)"},"coach_id":{"type":"string","enum":["coach_lee","coach_ha"],"description":"코치 (기본 coach_lee)"},"week":{"type":"string","description":"기준 주 (YYYY-MM-DD, 선택. 생략 시 이번 주)"}},"required":["text"]}}}},"responses":{"200":{"description":"명령 처리 결과 — mode(query 조회 | write 변경), intent, message, data(스냅샷)","content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean"},"mode":{"type":"string","enum":["query","write"]},"intent":{"type":"string","description":"member_extend | club_dues | pause_update | create_makeup | cancel_once (조회는 없음)"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Snapshot"}},"required":["ok","message"]}}}},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/admin/undo":{"post":{"operationId":"undoChange","tags":["admin"],"summary":"변경 이력 되돌리기","description":"변경 이력(history id) 한 건을 되돌립니다. 보강·일시결석으로 생긴 예외를 삭제하고, +4주 연장은 만료일·결제일·연장상태·총회차·달력 슬롯까지 원래대로 돌립니다. 이미 되돌렸거나 되돌릴 수 없으면 400. history 목록은 loadSnapshot의 history에서 확인하며 보통 id가 가장 큰 최근 항목입니다. SUPER_ADMIN 전용.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"history_id":{"type":"integer","description":"되돌릴 change_history 의 id"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["history_id"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/admin/mark-read":{"post":{"operationId":"markRead","tags":["admin"],"summary":"변경 이력 읽음 처리","description":"변경 이력을 읽음 처리합니다. change_id에 'all'을 주면 전체, 숫자를 주면 그 이력 1건. 읽음 표시는 Bearer 키 주인(이광성·하헌범·최유하)의 열에 기록됩니다. 관리자 3명 모두 가능.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"change_id":{"type":"string","description":"'all' 또는 변경 이력 번호(예: '12')"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["change_id"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/admin/member/save":{"post":{"operationId":"saveMember","tags":["admin"],"summary":"회원 등록·수정 (결제일·연장 여부·부상 휴회)","description":"회원을 새로 등록하거나 수정합니다(SUPER_ADMIN 전용). name·phone_last4(간편번호 겸용) 필수이며 수정 시에는 기존 값을 모두 함께 보냅니다. payment_date(결제일), renewal_status(extended 연장 완료·pending 연장 대기·unpaid 미결제), pause_status(injury 부상·paused 휴회·active 정상)를 바꿀 수 있고 4주 달력 슬롯이 자동 반영됩니다.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","description":"회원 ID (수정 시 필수, 신규 등록이면 생략 — m_번호 자동 생성)"},"name":{"type":"string","description":"회원 이름"},"phone_last4":{"type":"string","description":"휴대폰 뒷자리 4자리 (간편번호로도 저장)"},"class_id":{"type":"string","description":"수강 클래스 ID (예: wd2_1, wd1_1, wd1_2, start4_2 … loadSnapshot의 classes 참고)"},"term_weeks":{"type":"integer","description":"수강 주 수 (4/12/24 … 기본 4)"},"start_date":{"type":"string","description":"수강 시작일 YYYY-MM-DD"},"end_date":{"type":"string","description":"만료일 YYYY-MM-DD (생략 시 시작일 + term_weeks*7 - 1일)"},"payment_date":{"type":"string","description":"결제일 YYYY-MM-DD"},"renewal_status":{"type":"string","enum":["extended","pending","unpaid"],"description":"연장 여부: extended 연장 완료 / pending 연장 대기 / unpaid 미결제"},"total_sessions":{"type":"integer","description":"등록 총 회차 (생략 시 클래스 기준 자동: 주2회 4주=8회 등)"},"coach":{"type":"string","description":"담당 코치 (기본 '이광성 코치')"},"fixed_slot":{"type":"string","description":"고정 슬롯 (예: '화 17:00 · 목 17:20')"},"makeup_left":{"type":"integer","description":"남은 보강 횟수 (기본 2)"},"club_room":{"type":"string","enum":["none","beginners","main","both"],"description":"클럽방 배정"},"pause_status":{"type":"string","enum":["active","injury","paused"],"description":"active 정상 / injury 부상 휴회 / paused 일반 휴회"},"pause_note":{"type":"string","description":"휴회 메모 (선택)"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["name","phone_last4"]}}}},"responses":{"200":{"description":"저장 결과 — message, 가입비/재가입비 안내(fee, 회칙), 4주 달력 반영(calendar_sync), data(스냅샷)","content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean"},"message":{"type":"string"},"fee":{"type":["object","null"],"description":"회칙 가입비 안내: 신규 가입비 100,000원 / 재가입비(14일 유예 초과 후 재등록) 200,000원","properties":{"type":{"type":"string","enum":["join","rejoin"]},"label":{"type":"string"},"amount":{"type":"integer"}}},"calendar_sync":{"type":"object","description":"4주 달력 자동 반영 결과 {created:[], updated:[]}"},"data":{"$ref":"#/components/schemas/Snapshot"}},"required":["ok"]}}}},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/admin/member/extend":{"post":{"operationId":"extendMember4Weeks","tags":["admin"],"summary":"+4주 달력 연장 (결제일 확인 · 만료 +28일)","description":"[+4주 달력 연장] 회원의 만료일을 +28일 연장합니다(이광성·하헌범 전용, 최유하 403). 만료일이 미래면 다음날부터 4주 창, 지났으면 오늘부터. 결제일(기본 오늘), renewal_status='extended', 총 회차 +4또는+8, D-7/D-0 알림 초기화, 4주 달력 슬롯 반영, 변경 이력 기록(되돌리기 가능). member_name 또는 user_id로 지정.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"user_id":{"type":"string","description":"회원 ID (예: m_yoon). member_name 대신 사용 가능"},"member_name":{"type":"string","description":"회원 이름 (예: 윤정호). user_id 대신 사용 가능"},"payment_date":{"type":"string","description":"결제일 YYYY-MM-DD (생략 시 오늘)"},"note":{"type":"string","description":"메모 (선택, 100자)"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}}}}}},"responses":{"200":{"description":"연장 결과 — message, extend{window_start, window_end, new_end}, total_sessions, data(스냅샷)","content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean"},"message":{"type":"string"},"total_sessions":{"type":"integer"},"extend":{"type":"object","properties":{"base":{"type":"string"},"window_start":{"type":"string"},"window_end":{"type":"string"},"new_end":{"type":"string"}}},"data":{"$ref":"#/components/schemas/Snapshot"}},"required":["ok","message"]}}}},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"},"404":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/club/vote":{"post":{"operationId":"voteClubPoll","tags":["club"],"summary":"클럽방 정기모임 투표","description":"클럽방 정기모임 투표(인천 부평 원적산 체육공원). 일반 회원은 user_id(또는 name)+간편번호 pin이 필요하고, 관리자 Bearer 키로 호출하면 키 주인으로 투표합니다. 수업 종료 후 14일 유예가 지나면(자동 탈퇴) 또는 그 방 자격이 없으면 403. 부상/휴회 중엔 자동 탈퇴가 보류돼 자격 유지. option_id는 loadSnapshot의 rooms[room].poll_options에서 확인.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"room":{"type":"string","enum":["main","beginners"],"description":"클럽방: main 메인클럽방 / beginners 비기너스방"},"option_id":{"type":"integer","description":"투표 항목 id (poll_options)"},"user_id":{"type":"string","description":"회원 ID (관리자 Bearer 키 사용 시 생략 — 키 주인으로 투표)"},"name":{"type":"string","description":"회원 이름 (user_id 대신 사용 가능, pin 필요)"},"pin":{"type":"string","description":"회원 간편번호 (Bearer 관리자 키가 없을 때 필수)"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["room","option_id"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"},"404":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/club/dues/toggle":{"post":{"operationId":"toggleClubDues","tags":["club"],"summary":"클럽방 월회비 납부 처리 (월 30,000원)","description":"클럽방 월회비(회칙 월 30,000원) 납부 여부를 처리합니다. paid=1 납부 완료, paid=0 미납으로 지정, 생략하면 토글. month_label은 'YYYY-MM'(예 '2027-01'). 이광성·하헌범·최유하 3명 모두 가능. user_id는 loadSnapshot의 users에서 이름으로 찾습니다.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"room":{"type":"string","enum":["main","beginners"],"description":"클럽방: main 메인클럽방 / beginners 비기너스방"},"user_id":{"type":"string","description":"회원 ID (예: m_choi = 김규수)"},"paid":{"type":"integer","enum":[0,1],"description":"1=납부 완료, 0=미납. 생략하면 현재 상태를 토글"},"month_label":{"type":"string","description":"회비 월 'YYYY-MM' (예: 2027-01). 생략 시 현재 월"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["room","user_id"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"404":{"$ref":"#/components/responses/ErrorResponse"}}}},"/api/club/ledger/add":{"post":{"operationId":"addClubLedgerEntry","tags":["club"],"summary":"클럽방 금전출납부 기록 (입금·지출)","description":"클럽방 금전출납부에 입금(kind=in)/지출(kind=out) 내역을 기록합니다. room(main|beginners), title, amount(원, 1 이상) 필수. entry_date 생략 시 오늘(한국시간). 이광성·하헌범·최유하 3명 모두 가능.","x-openai-isConsequential":false,"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"room":{"type":"string","enum":["main","beginners"],"description":"클럽방: main 메인클럽방 / beginners 비기너스방"},"kind":{"type":"string","enum":["in","out"],"description":"in 입금 / out 지출 (기본 out)"},"title":{"type":"string","description":"내역 (예: 원적산 체육공원 코트 대관료)"},"amount":{"type":"integer","description":"금액 (원)"},"memo":{"type":"string","description":"메모 (선택, 80자)"},"entry_date":{"type":"string","description":"날짜 YYYY-MM-DD (생략 시 오늘)"},"week":{"type":"string","description":"응답 스냅샷의 주 (YYYY-MM-DD, 선택)"}},"required":["room","title","amount"]}}}},"responses":{"200":{"$ref":"#/components/responses/SnapshotSuccess"},"400":{"$ref":"#/components/responses/ErrorResponse"},"401":{"$ref":"#/components/responses/ErrorResponse"},"403":{"$ref":"#/components/responses/ErrorResponse"}}}}},"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","description":"관리자별 API 키를 Bearer 토큰으로 보냅니다. 이광성 키 = 전체 관리(SUPER_ADMIN), 하헌범 키 = 전체 관리(SUPER_ADMIN), 최유하 키 = 클럽방 총괄(CLUB_ADMIN, 클럽방·알림 확인만)."}},"responses":{"ErrorResponse":{"description":"오류 — { ok: false, error: '...' } (401 키 없음/틀림, 403 권한 없음, 400 입력 오류, 409 중복)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ErrorResponse"}}}},"SnapshotSuccess":{"description":"성공 — ok, message, data(전체 현황 스냅샷)","content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Snapshot"}},"required":["ok"]}}}}},"schemas":{"ErrorResponse":{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"string","description":"오류 사유 (한국어)"}},"required":["ok","error"]},"Snapshot":{"type":"object","description":"골든테니스라운지 전체 현황. users·schedules·rooms·renewal_alerts·history·unread_counts·bylaws 를 담습니다.","properties":{"week_start":{"type":"string","description":"조회한 주의 월요일 (YYYY-MM-DD)"},"users":{"type":"array","items":{"$ref":"#/components/schemas/User"},"description":"관리자 3명 + 전체 회원 (결제일·연장 여부·회차·휴회 상태 포함)"},"renewal_alerts":{"type":"array","items":{"$ref":"#/components/schemas/RenewalAlert"},"description":"D-7 / D-0 만료 알림 대상 (부상·휴회 회원 제외)"},"unread_counts":{"type":"object","description":"관리자별 읽지 않은 변경 이력 수","properties":{"admin_lee":{"type":"integer"},"admin_ha":{"type":"integer"},"admin_choi":{"type":"integer"}}},"history":{"type":"array","items":{"$ref":"#/components/schemas/ChangeHistory"},"description":"최근 변경 이력 40건 (최신순, id 내림차순)"},"schedules":{"type":"object","description":"코치별 주간 시간표. 키: coach_lee(이광성 코치), coach_ha(하헌범 코치)","properties":{"coach_lee":{"$ref":"#/components/schemas/CoachGrid"},"coach_ha":{"$ref":"#/components/schemas/CoachGrid"}},"additionalProperties":true},"rooms":{"type":"object","description":"클럽방: main(메인클럽방) / beginners(비기너스방)","properties":{"main":{"$ref":"#/components/schemas/Room"},"beginners":{"$ref":"#/components/schemas/Room"}}},"classes":{"type":"array","items":{"type":"object"},"description":"수업 클래스 목록 (id·name·freq·ratio·base_price)"},"coaches":{"type":"array","items":{"type":"object"},"description":"코치 목록 (coach_id·coach_name·weekday_start·weekday_end)"},"admins":{"type":"array","items":{"type":"string"},"description":"관리자 이름 3명 (이광성·하헌범·최유하)"},"bylaws":{"type":"object","description":"2026 회칙 요약: 14일 유예, 원적산 체육공원, 월 회비 30,000원, 가입비 100,000원, 재가입비 200,000원, 게스트 10,000원, D-7/D-0 알림"},"meta":{"type":"object","description":"schema_version·source·generated_at(KST)"}},"required":["week_start","users","schedules","rooms"]},"User":{"type":"object","description":"회원 또는 관리자. payment_date·renewal_status·total_sessions 는 v6(결제일·연장 여부·총 회차).","properties":{"id":{"type":"string","description":"회원 ID (예: m_kim_jy 김지연, m_choi 김규수, m_yoon 윤정호, m_injury 박수정, m_exp 이종호 / 관리자: admin_lee·admin_ha·admin_choi)"},"name":{"type":"string"},"role":{"type":"string","enum":["admin","member"]},"phone_last4":{"type":"string","description":"휴대폰 뒷4자리"},"class_id":{"type":["string","null"],"description":"수업 클래스 ID (관리자는 null)"},"class_name":{"type":"string","description":"수업 클래스 이름 (관리자는 '관리자')"},"term_weeks":{"type":"integer","description":"수강 주 수 (4/12/24)"},"payment_date":{"type":["string","null"],"description":"최근 결제일 YYYY-MM-DD"},"renewal_status":{"type":["string","null"],"enum":["extended","pending","unpaid",null],"description":"연장 여부: extended 연장 완료 / pending 연장 대기 / unpaid 미결제"},"renewal_label":{"type":"string","description":"연장 여부 한글 라벨 (연장 완료 / 연장 대기 / 미결제)"},"total_sessions":{"type":["integer","null"],"description":"등록 총 회차 (예: 주2회 12주 = 24)"},"start_date":{"type":["string","null"],"description":"수강 시작일"},"end_date":{"type":["string","null"],"description":"만료일(마지막 수업일)"},"days_left":{"type":["integer","null"],"description":"만료까지 남은 일수 (음수 = 지났음)"},"coach":{"type":"string","description":"담당 코치 (예: '이광성 코치')"},"fixed_slot":{"type":["string","null"],"description":"고정 슬롯 (예: '화 17:00 · 목 17:20')"},"makeup_left":{"type":"integer","description":"남은 보강 횟수"},"club_room":{"type":"string","enum":["none","beginners","main","both"]},"club_room_label":{"type":"string"},"active_rooms":{"type":"array","items":{"type":"string"},"description":"현재 활동 가능한 클럽방 (14일 유예 초과 시 빈 배열)"},"pause_status":{"type":"string","enum":["active","injury","paused"],"description":"active 정상 / injury 부상 휴회 / paused 일반 휴회"},"is_paused":{"type":"boolean","description":"부상·휴회 중이면 true (자동 탈퇴·갱신 알림 보류)"},"pause_note":{"type":"string"},"is_grace":{"type":"boolean","description":"수업 종료 후 14일 재등록 유예 기간 여부"},"grace_days_left":{"type":["integer","null"],"description":"유예 남은 일수"},"is_expired":{"type":"boolean","description":"유예(14일) 초과 — 클럽 자동 탈퇴 상태"},"alert_stage":{"type":"string","enum":["none","d7","d0"],"description":"갱신 알림 단계: d7(만료 7일 전) / d0(마지막 수업일)"},"monthly_price":{"type":"integer","description":"월 수강료(원)"},"is_sample":{"type":"integer","description":"예시 데이터 여부 (1이면 데모용 샘플)"},"is_super_admin":{"type":"boolean"},"is_club_admin":{"type":"boolean"}},"required":["id","name","role"]},"RenewalAlert":{"type":"object","description":"D-7 / D-0 만료 알림 대상 (부상·휴회 회원은 제외)","properties":{"user_id":{"type":"string"},"name":{"type":"string"},"class_name":{"type":"string"},"end_date":{"type":"string"},"days_left":{"type":"integer"},"stage":{"type":"string","enum":["d7","d0"]},"stage_label":{"type":"string","description":"예: '종료 7일 전(D-7 알림)', '마지막 수업날(D-0)'"},"sent":{"type":"boolean"},"monthly_price":{"type":"integer"}}},"ChangeHistory":{"type":"object","properties":{"id":{"type":"integer","description":"변경 이력 번호 (undoChange·markRead 에 사용)"},"coach_id":{"type":"string"},"member_name":{"type":"string"},"changed_by":{"type":"string","description":"변경한 관리자 이름 또는 '시스템(초기 반영)'"},"changed_at":{"type":"string","description":"YYYY-MM-DD HH:MM (KST)"},"original_command":{"type":"string"},"action_type":{"type":"string","description":"MOVE_ONCE | CREATE_MAKEUP | CANCEL_ONCE | EXTEND_4W"},"summary":{"type":"string"},"undo_payload":{"type":["string","null"],"description":"되돌리기용 JSON (null 이면 되돌릴 수 없음)"},"undone":{"type":"integer","description":"1이면 이미 되돌림"},"read_by_lee":{"type":"integer"},"read_by_ha":{"type":"integer"},"read_by_choi":{"type":"integer"}}},"CoachGrid":{"type":"object","description":"한 코치의 주간 시간표 (월~일 7칸). columns[i].cells['HH:MM'] 에 수업 items.","properties":{"coach_id":{"type":"string"},"week_start":{"type":"string"},"week_end":{"type":"string"},"range_label":{"type":"string","description":"예: '1/4 ~ 1/10'"},"weekday_slots":{"type":"array","items":{"type":"string"},"description":"평일 시간 칸 (16:00~22:00)"},"weekend_slots":{"type":"array","items":{"type":"string"},"description":"주말 시간 칸 (08:40~16:00)"},"columns":{"type":"array","items":{"$ref":"#/components/schemas/GridColumn"}}}},"GridColumn":{"type":"object","properties":{"dow":{"type":"integer","description":"0=월 ... 6=일"},"day_name":{"type":"string","description":"월~일"},"date_iso":{"type":"string","description":"YYYY-MM-DD"},"short_date":{"type":"string","description":"예: '1/4'"},"holiday":{"type":["string","null"],"description":"휴무일이면 사유 (예: '신정 휴무')"},"cells":{"type":"object","description":"시간('HH:MM') → 셀. 셀 예: {\"17:00\": {\"items\": [{\"label\": \"김지연\", \"kind\": \"regular\", \"info\": {...}}], \"conflict\": false, \"pending\": false}}","additionalProperties":{"$ref":"#/components/schemas/Cell"}}}},"Cell":{"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/LessonItem"}},"conflict":{"type":"boolean","description":"같은 시간에 수업이 2개 이상이면 true"},"pending":{"type":"boolean","description":"확인 대기(pending) 항목이 있으면 true"}}},"LessonItem":{"type":"object","description":"시간표 한 칸의 수업 항목.","properties":{"label":{"type":"string","description":"표시 이름 (예: '김지연', '김지연 (보강)', '지현준 / 황주원')"},"kind":{"type":"string","enum":["regular","group","family","makeup","cancel_once","holiday","lunch"],"description":"regular 정규 / group 2:1 / family 부모·아이 / makeup 보강 / cancel_once 일시 결석 / holiday 휴무 / lunch 점심"},"status":{"type":"string","description":"active | pending"},"duration":{"type":"integer","description":"수업 분 (20 또는 40)"},"note":{"type":"string"},"reg_id":{"type":"integer","description":"regular_lessons.id (정규 수업)"},"exc_id":{"type":"integer","description":"lesson_exceptions.id (보강)"},"info":{"$ref":"#/components/schemas/SessionInfo"}}},"SessionInfo":{"type":"object","description":"그 수업의 결제일·수강 기간·회차 정보 (v6 compact). session_no=전체 n번째 수업, cycle_no/cycle_size=4회 또는 8회 중 몇 회차, week_session_no/total=이번 주 몇 번째 수업. 미등록 이름은 registered=false 와 display_name·week_* 만 옵니다.","properties":{"registered":{"type":"boolean","description":"회원(결제일) 정보가 있는지. false면 display_name·week_session_no·week_session_total 만 포함"},"display_name":{"type":"string"},"user_id":{"type":"string"},"payment_date":{"type":["string","null"],"description":"결제일 YYYY-MM-DD"},"renewal_status":{"type":"string","description":"extended 연장 완료 / pending 연장 대기 / unpaid 미결제"},"start_date":{"type":["string","null"]},"end_date":{"type":["string","null"]},"days_left":{"type":["integer","null"]},"pause_status":{"type":"string","description":"active / injury / paused"},"session_no":{"type":["integer","null"],"description":"시작일 이후 전체 몇 번째 수업인지 (1부터)"},"cycle_no":{"type":["integer","null"],"description":"현재 사이클(4회 또는 8회) 중 몇 회차인지"},"cycle_size":{"type":["integer","null"],"description":"사이클 크기 (주2회=8, 주1회=4)"},"total_sessions":{"type":["integer","null"],"description":"등록 총 회차"},"week_session_no":{"type":["integer","null"],"description":"이번 주 몇 번째 수업인지"},"week_session_total":{"type":["integer","null"],"description":"이번 주 총 수업 수"},"alert":{"type":["string","null"],"description":"red(만료 임박·마지막 회차) | amber(사이클 마지막) | null"}}},"Room":{"type":"object","description":"클럽방 현황 — 활동 회원, 잔액, 금전출납부, 월회비, 정기모임 투표","properties":{"room":{"type":"string","enum":["main","beginners"]},"room_label":{"type":"string","description":"메인클럽방 / 비기너스방"},"active_members":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"end_date":{"type":["string","null"]},"days_left":{"type":["integer","null"]}}}},"auto_exited_names":{"type":"array","items":{"type":"string"},"description":"14일 유예 초과로 자동 탈퇴한 회원 이름"},"balance":{"type":"integer","description":"잔액 (total_in - total_out)"},"total_in":{"type":"integer"},"total_out":{"type":"integer"},"ledger":{"type":"array","items":{"$ref":"#/components/schemas/LedgerEntry"}},"dues":{"type":"array","items":{"$ref":"#/components/schemas/ClubDues"}},"poll_options":{"type":"array","items":{"$ref":"#/components/schemas/PollOption"}},"poll_votes":{"type":"array","items":{"$ref":"#/components/schemas/PollVote"}}}},"LedgerEntry":{"type":"object","properties":{"id":{"type":"integer"},"room":{"type":"string"},"entry_date":{"type":"string"},"kind":{"type":"string","enum":["in","out"]},"title":{"type":"string"},"amount":{"type":"integer"},"memo":{"type":"string"}}},"ClubDues":{"type":"object","description":"클럽방 월회비 납부 상태 (회칙 월 30,000원)","properties":{"user_id":{"type":"string"},"user_name":{"type":"string"},"month_label":{"type":"string","description":"예: 2027-01"},"amount":{"type":"integer"},"paid":{"type":"integer","description":"1=납부 완료, 0=미납"},"paid_date":{"type":"string"}}},"PollOption":{"type":"object","properties":{"id":{"type":"integer","description":"voteClubPoll 의 option_id"},"room":{"type":"string"},"label":{"type":"string","description":"예: 인천 부평 원적산 체육공원 (토)"},"time_label":{"type":"string"},"rule_note":{"type":"string","description":"예: 회칙 제10조 · 게스트비 10,000원"}}},"PollVote":{"type":"object","properties":{"room":{"type":"string"},"user_id":{"type":"string"},"user_name":{"type":"string"},"option_id":{"type":"integer"},"updated_at":{"type":"string"}}}}}};
+// ==== OPENAPI_DOC_END ====
