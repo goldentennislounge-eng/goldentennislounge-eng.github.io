@@ -266,6 +266,12 @@
   .pill-sess { display: block; width: fit-content; margin: 2px auto 0; padding: 1px 5px; border-radius: 999px; background: rgba(14,23,33,0.10); font-size: 10px; font-weight: 800; white-space: nowrap; }
   .pill-sess.amber { background: #FFE08A; color: #6B4400; }
   .pill-sess.red { background: #FFD0D0; color: #A31515; }
+  /* v10: 결산표 기준 회차 진행 배지 (이름 아래 작은 pill) — 9열 모바일에서도 항상 표시 */
+  .pill-pg { display: block; width: fit-content; margin: 1px auto 0; padding: 0 4px; border-radius: 999px; background: rgba(14,23,33,0.12); color: #16324F; font-size: 0.8em; line-height: 1.34; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill-pg.last { background: #DC2626; color: #fff; }
+  .pill-pg.over { background: #FFF1F1; color: #B91C1C; box-shadow: inset 0 0 0 1px #F08888; }
+  .pill-pg.end { background: #E3E8EF; color: #5B6878; }
+  .pill-pg.dec { background: transparent; color: rgba(14,23,33,0.45); padding: 0; font-weight: 700; }
   .renew-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 2px; }
   .renew-btn { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: #F5F7F5; color: #46535E; font-size: 11.5px; font-weight: 800; font-family: inherit; cursor: pointer; }
   .renew-btn.active.extended { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
@@ -616,7 +622,7 @@
 
         <div id="coachEmptyNote" class="warn-box hide"></div>
         <div id="scheduleLockNote" class="warn-box hide"></div>
-        <div id="slotInspector" class="inspector empty"><div class="insp-empty">시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요.</div></div>
+        <div id="slotInspector" class="inspector empty"><div class="insp-empty">시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요. 이름 아래 배지(예: 2/8)는 12월 결산표 기준 회차 진행 — 빨간 4/4는 마지막 회차, +1은 총회차 초과, 종료는 잔여 0회예요.</div></div>
         <div class="tt-wrap tt9-wrap"><table class="tt tt9" id="weekTable"></table></div>
         <div class="tt-cap">왼쪽 평일 시간 · 오른쪽 주말 시간 · 칸을 누르면 상세·보강 창이 열려요</div>
 
@@ -875,7 +881,7 @@
     if (t.indexOf("예정") !== -1) return "tag tag-warn";
     return "tag tag-gray";
   }
-  const INSP_HINT = "시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요.";
+  const INSP_HINT = "시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요. 이름 아래 배지(예: 2/8)는 12월 결산표 기준 회차 진행 — 빨간 4/4는 마지막 회차, +1은 총회차 초과, 종료는 잔여 0회예요.";
 
   function isSuperAdmin() { if (sessionRole) return sessionRole === "SUPER_ADMIN"; return !!currentUser && SUPER_ADMIN_IDS.indexOf(currentUser.id) !== -1; }
   function isAdminUser() { if (sessionRole) return sessionRole === "SUPER_ADMIN" || sessionRole === "CLUB_ADMIN"; return !!currentUser && currentUser.role === "admin"; }
@@ -2756,6 +2762,8 @@
     activeTab = ""; activeCoach = "coach_lee"; activeRoom = "main"; scheduleView = "week";
     calData = null; calCacheKey = ""; inspectorSel = null; inspectorItem = null; inspectorCol = null; inspectorTime = null; inspectorPinned = false;
     extendTargetId = null; settlementData = null; scheduleMismatch = null;
+    try { Object.keys(settleSchedCache).forEach(k => delete settleSchedCache[k]); } catch (e) { /* ignore */ }
+    settleLedger = null; settleLedgerLoading = false; settleLedgerFailedWeek = "";
   }
   function wipeDynamicViews() {
     const ids = ["appTabs", "adminSwitch", "memberHomeCards", "memberPass", "myChanges", "consoleMemberSummary", "consoleMismatchList", "consoleMemberList", "consoleAlertList", "consoleRecentList", "consoleClubSummary", "settleTotals", "settleCoachCards", "settleRolloverInfo", "renewalAlertList", "mismatchAlertList", "adminChangeList", "noticeList", "pollList", "ledgerList", "duesList", "roomMembersList", "memberList", "priceRefList", "bottomNav", "weekTable", "calendarGrid", "cmdResult"];
@@ -2785,6 +2793,7 @@
     DB = Object.assign(emptyDB(), { classes: snap.classes || [] });
     if (snap.week_start) currentWeek = snap.week_start;
     if (!calMonth) calMonth = todayISO().slice(0, 7);
+    if (typeof settleRememberSchedules === "function") settleRememberSchedules();
   }
 
   function renderQuickLogin() {
@@ -3068,6 +3077,164 @@
     }
     return { weekday: wd, weekend: we };
   }
+
+  /* =====================================================================
+     v10: 결산표 기준 회차 진행 배지 (2027-01-01 기준 · 9열 시간표 + 인스펙터)
+     - 12월 결산표 반영 회원(excel_sessions): carryover_sessions = 총회차,
+       done = max(0, carryover - remaining_sessions) 를 12월 말까지 완료로 보고,
+       2027-01-01 이후 정규·그룹·보강(makeup) 수업을 (날짜, 시각) 순으로 세어
+       cur = done + idx. 공휴일·일시 결석(cancel_once)은 건너뜀.
+       remaining <= 0 → 종료 · cur == total → 마지막 강조 · cur > total → +N 초과
+       2026년 날짜(12/28~12/31)는 '12월' 표기로만 구분(1월 회차 계산에서 제외)
+     - 결산표 외 회원: 서버가 준 session_no / total_sessions(기존 회차) 사용.
+     - 1월 이후 수업을 세려면 2026-12-28 주부터 지금 주까지의 주간 스케줄이 필요해
+       /api/schedule?week= 를 주별로 한 번씩 받아 캐시한다. 회원 화면은 서버가
+       타인 수업을 redacted 처리하므로 본인 칸에만 배지가 붙는다.
+     ===================================================================== */
+  const SETTLE_ANCHOR = "2027-01-01";
+  const SETTLE_ANCHOR_WEEK = "2026-12-28";
+  const settleSchedCache = {};   // week(월요일 ISO) -> schedules
+  let settleLedger = null;       // { user_id: [{ d, t, dur }] } — 날짜·시각 정렬
+  let settleLedgerLoading = false;
+  let settleLedgerFailedWeek = "";
+
+  function settleContinuation(label) { return /\(연속\)\s*$/.test(String(label || "")); }
+
+  function settleRebuildLedger() {
+    const map = {};
+    const seen = {};
+    Object.keys(settleSchedCache).sort().forEach(ws => {
+      const scheds = settleSchedCache[ws] || {};
+      Object.keys(scheds).forEach(cid => {
+        const grid = scheds[cid] || {};
+        (grid.columns || []).forEach(col => {
+          if (!col || col.holiday) return;
+          const cells = col.cells || {};
+          Object.keys(cells).forEach(t => {
+            ((cells[t] && cells[t].items) || []).forEach(it => {
+              if (!it || it.redacted) return;
+              if (it.kind !== "regular" && it.kind !== "group" && it.kind !== "makeup") return;
+              if (settleContinuation(it.label)) return;
+              const info = it.info || {};
+              const uid = info.user_id;
+              if (!uid) return;
+              const key = uid + "|" + col.date_iso + "|" + t;
+              if (seen[key]) return;
+              seen[key] = 1;
+              (map[uid] = map[uid] || []).push({ d: col.date_iso, t: t, dur: Number(it.duration || 20) });
+            });
+          });
+        });
+      });
+    });
+    Object.keys(map).forEach(uid => map[uid].sort((a, b) => (a.d === b.d ? (a.t < b.t ? -1 : (a.t > b.t ? 1 : 0)) : (a.d < b.d ? -1 : 1))));
+    settleLedger = map;
+  }
+  function settleRememberSchedules() {
+    if (!state || !state.schedules) return;
+    const ws = state.week_start || currentWeek;
+    if (ws) settleSchedCache[ws] = state.schedules;
+    settleRebuildLedger();
+  }
+  function settleWeeksNeeded(ws) {
+    const out = [];
+    if (!ws || ws < SETTLE_ANCHOR_WEEK) return out;
+    let cur = SETTLE_ANCHOR_WEEK, guard = 0;
+    while (cur <= ws && guard < 30) { out.push(cur); cur = shiftWeek(cur, 7); guard++; }
+    return out;
+  }
+  function ensureSettleLedger() {
+    if (scheduleView !== "week") return;
+    settleRememberSchedules();
+    const need = settleWeeksNeeded(currentWeek).filter(ws => !settleSchedCache[ws] && settleLedgerFailedWeek !== ws);
+    if (!need.length || settleLedgerLoading) return;
+    settleLedgerLoading = true;
+    const weekAtStart = currentWeek;
+    (async () => {
+      try {
+        for (let i = 0; i < need.length; i++) {
+          const res = await api("api/schedule?week=" + encodeURIComponent(need[i]));
+          if (res && res.schedules) settleSchedCache[need[i]] = res.schedules;
+        }
+        settleRebuildLedger();
+        settleLedgerLoading = false;
+        if (activeTab === "schedule" && scheduleView === "week") renderSchedule();
+      } catch (e) {
+        settleLedgerLoading = false;
+        settleLedgerFailedWeek = weekAtStart;
+      }
+    })();
+  }
+  function settleOccIndex(uid, dateIso, time) {
+    const lst = settleLedger && settleLedger[uid];
+    if (!lst) return null;
+    let idx = 0;
+    for (let i = 0; i < lst.length; i++) {
+      const o = lst[i];
+      if (o.d < SETTLE_ANCHOR) continue;
+      if (o.d > dateIso) break;
+      if (o.d < dateIso) { idx++; continue; }
+      if (o.t === time || (o.dur >= 40 && add20m(o.t) === time)) return idx + 1;
+      if (o.t > time) break;
+      idx++;
+    }
+    return null;
+  }
+  function settleProgress(item, dateIso, time) {
+    if (!item || item.redacted) return null;
+    const k = item.kind;
+    if (k !== "regular" && k !== "group" && k !== "makeup") return null;
+    const info = item.info;
+    if (!info || !info.registered) return null;
+    const isCont = settleContinuation(item.label);
+    const coRaw = info.carryover_sessions;
+    const totEx = (info.excel_sessions && coRaw !== null && coRaw !== undefined && coRaw !== "") ? Number(coRaw) : null;
+    const rmRaw = info.remaining_sessions;
+    const rm = (rmRaw !== null && rmRaw !== undefined && rmRaw !== "") ? Number(rmRaw) : null;
+    if (totEx !== null) {
+      const total = totEx;
+      const rem = rm === null ? 0 : rm;
+      const done = Math.max(0, total - rem);
+      if (dateIso < SETTLE_ANCHOR) return { st: 4, cur: 0, total: total, done: done, base: "settle", cont: isCont };
+      if (rem <= 0) return { st: 3, cur: total, total: total, done: done, base: "settle", cont: isCont };
+      const idx = settleOccIndex(info.user_id, dateIso, time);
+      if (idx === null) return null;
+      const cur = done + idx;
+      const st = cur < total ? 0 : (cur === total ? 1 : 2);
+      return { st: st, cur: cur, total: total, done: done, base: "settle", cont: isCont };
+    }
+    const tsRaw = info.total_sessions;
+    const snRaw = info.session_no;
+    if (tsRaw !== null && tsRaw !== undefined && tsRaw !== "" && snRaw !== null && snRaw !== undefined) {
+      const total = Number(tsRaw), sn = Number(snRaw);
+      const st = sn < total ? 0 : (sn === total ? 1 : 2);
+      return { st: st, cur: sn, total: total, done: null, base: "cycle", cont: isCont };
+    }
+    if (rm !== null && rm <= 0) return { st: 3, cur: 0, total: 0, done: null, base: "none", cont: isCont };
+    return null;
+  }
+  function settleBadgeSpec(pg) {
+    if (!pg || pg.cont) return null;
+    if (pg.st === 4) return { cls: "dec", text: "12월", title: "12월 수업 — 12월 결산표 반영 (1월 회차 계산에서 제외)" };
+    if (pg.st === 3) return { cls: "end", text: "종료", title: "잔여 0회 · 재결제 필요" };
+    if (pg.st === 2) return { cls: "over", text: "+" + (pg.cur - pg.total), title: "총 " + pg.total + "회 초과 (" + (pg.cur - pg.total) + "회) · 재결제 필요" };
+    if (pg.st === 1) return { cls: "last", text: pg.cur + "/" + pg.total, title: "마지막 회차 (" + pg.cur + "/" + pg.total + ") · 재결제 타이밍" };
+    return { cls: "", text: pg.cur + "/" + pg.total, title: (pg.base === "settle" ? "결산표 기준 " : "기존 회차 기준 ") + pg.total + "회 중 " + pg.cur + "회 진행" };
+  }
+  function settleProgressText(pg) {
+    if (!pg) return null;
+    const isEs = pg.base === "settle";
+    if (pg.st === 4) return { main: "12월 수업", sub: "12월 결산표 반영 (1월 첫 수업부터 " + (pg.total ? ((pg.done + 1) + "/" + pg.total) : "회차") + " 시작)" };
+    if (pg.st === 3) {
+      return isEs
+        ? { main: "종료 · 잔여 0회", sub: "12월 완료 " + pg.done + "회 / 총 " + pg.total + "회 · 재결제 필요" }
+        : { main: "종료 · 잔여 0회", sub: "재결제 필요" };
+    }
+    if (pg.st === 0) return { main: pg.total + "회 중 " + pg.cur + "회 진행", sub: "잔여 " + (pg.total - pg.cur) + "회" + (isEs ? " · 12월 완료 " + pg.done + "회" : "") };
+    if (pg.st === 1) return { main: pg.total + "회 중 " + pg.total + "회 진행", sub: "마지막 회차 · 재결제 타이밍" + (isEs ? " · 12월 완료 " + pg.done + "회" : "") };
+    return { main: "총 " + pg.total + "회 초과 (+" + (pg.cur - pg.total) + "회)", sub: "재결제 필요" + (isEs ? " · 12월 완료 " + pg.done + "회" : "") };
+  }
+
   function shortDayNum(c) {
     const sd = String((c && c.short_date) || "");
     const parts = sd.split("/");
@@ -3099,12 +3266,20 @@
         p.appendChild(el("span", "pill-sess" + (item.capacity.full ? " full" : ""), item.capacity.short_label || item.capacity.label));
       } else if (item.redacted) {
         /* 다른 회원 수업 — 서버가 '수업 있음(예약됨)'으로 가려서 내려줌 */
-      } else if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
-        const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
-        p.appendChild(el("span", cls, "잔여 " + info.remaining_sessions));
-      } else if (info && info.registered && info.cycle_no !== null && info.cycle_no !== undefined && info.cycle_size) {
-        const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
-        p.appendChild(el("span", cls, info.cycle_no + "/" + info.cycle_size + "회차"));
+      } else {
+        const pgi = settleProgress(item, col.date_iso, t);
+        const pgb = settleBadgeSpec(pgi);
+        if (pgb) {
+          const b = el("span", "pill-pg" + (pgb.cls ? " " + pgb.cls : ""), pgb.text);
+          b.title = pgb.title;
+          p.appendChild(b);
+        } else if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
+          const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
+          p.appendChild(el("span", cls, "잔여 " + info.remaining_sessions));
+        } else if (info && info.registered && info.cycle_no !== null && info.cycle_no !== undefined && info.cycle_size) {
+          const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
+          p.appendChild(el("span", cls, info.cycle_no + "/" + info.cycle_size + "회차"));
+        }
       }
       if (item.note) p.title = item.note;
       if (inspectable) {
@@ -3433,6 +3608,9 @@
         prog = "일시 결석 (회차 제외)";
       }
       addCell("회차 진행", prog, progSub);
+      const pgi = settleProgress(item, col.date_iso, time);
+      const pgt = settleProgressText(pgi);
+      if (pgt) addCell("회차 진행 (결산 기준)", pgt.main, pgt.sub);
       addCell("이번 주 수업", weekText, info.week_session_total ? ("이번 주 총 " + info.week_session_total + "회") : "");
     }
     box.appendChild(grid);
@@ -3510,6 +3688,7 @@
     const slots = computeSlotsForCoach(grid, activeCoach);
     buildWeekTable($("weekTable"), slots, grid.columns || []);
     restoreInspector();
+    ensureSettleLedger();
   }
 
   /* ===== v8: 월간 달력 (1/3/6개월 커서 · 수업일 ● · 공휴일 회색 · 종료일 ★) ===== */
