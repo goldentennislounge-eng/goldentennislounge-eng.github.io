@@ -77,7 +77,7 @@
     width: 30px; height: 30px; border-radius: 8px;
     overflow: hidden; background: #fff; flex-shrink: 0;
   }
-  .brand-dot img { object-fit: contain; padding: 2px; }
+  .brand-dot img { object-fit: cover; }
   .brand-text { font-size: 16px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
   .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .nav-install {
@@ -376,8 +376,9 @@
   .pr-label { font-size: 15px; font-weight: 700; color: #fff; }
   .pr-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .pr-col span { display: block; font-size: 12px; color: rgba(255,255,255,0.68); }
-  .pr-col strong { font-size: 21px; font-weight: 800; color: var(--lime); }
+  .pr-col strong { font-size: clamp(19px, 5.4vw, 21px); font-weight: 800; color: var(--lime); white-space: nowrap; }
   .pr-col .orig { display: block; font-size: 12px; color: rgba(255,255,255,0.48); text-decoration: line-through; }
+  .pr-col .per { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,0.62); white-space: nowrap; }
   .calc-note {
     margin-top: 14px;
     font-size: 13px;
@@ -486,7 +487,7 @@
 
 <header class="topbar">
   <a href="#top" class="brand">
-    <div class="brand-dot"><img src="assets/logo-emblem.jpg" alt="골든테니스라운지 로고"></div>
+    <div class="brand-dot"><img src="/app/icon-192.png" alt="골든테니스라운지 로고"></div>
     <span class="brand-text disp">GOLDEN TENNIS LOUNGE</span>
   </a>
   <nav class="topbar-actions" aria-label="빠른 메뉴">
@@ -656,9 +657,9 @@
         <button type="button" data-freq="once">주 1회 (총 4회)</button>
       </div>
       <div class="seg three" role="tablist" aria-label="할인 기간">
-        <button type="button" class="active" data-term="1">4주 기본</button>
-        <button type="button" data-term="0.95">12주 5%↓</button>
-        <button type="button" data-term="0.9">24주 10%↓</button>
+        <button type="button" class="active" data-term="1" data-mult="1">4주 기본</button>
+        <button type="button" data-term="0.95" data-mult="3">12주 5%↓</button>
+        <button type="button" data-term="0.9" data-mult="6">24주 10%↓</button>
       </div>
     </div>
     <div class="price-cards" id="price-cards"></div>
@@ -759,33 +760,37 @@
   };
   let freq = 'twice';
   let term = 1;
+  let mult = 1;
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
 
   function render() {
     const host = document.getElementById('price-cards');
     const note = document.getElementById('term-note');
+    const col = (label, base) => {
+      const unit = base * term;                 /* 할인된 4주 단가 */
+      const total = unit * mult;                /* 총 결제액 (12주=3 TERM, 24주=6 TERM) */
+      return `
+          <div class="pr-col">
+            <span>${label}</span>
+            <strong class="mono">${fmt(total)}</strong>
+            ${mult > 1 ? `<span class="orig mono">${fmt(base * mult)}</span>
+            <span class="per">(4주 환산 ${fmt(unit)})</span>` : ''}
+          </div>`;
+    };
     host.innerHTML = DATA[freq].map(r => `
       <div class="price-row-card">
         <div class="pr-label">${r.label}</div>
         <div class="pr-cols">
-          <div class="pr-col">
-            <span>1:1 개인</span>
-            <strong class="mono">${fmt(r.solo * term)}</strong>
-            ${term < 1 ? `<span class="orig mono">${fmt(r.solo)}</span>` : ''}
-          </div>
-          <div class="pr-col">
-            <span>2:1 (1인)</span>
-            <strong class="mono">${fmt(r.duo * term)}</strong>
-            ${term < 1 ? `<span class="orig mono">${fmt(r.duo)}</span>` : ''}
-          </div>
+          ${col('1:1 개인', r.solo)}
+          ${col('2:1 (1인)', r.duo)}
         </div>
       </div>
     `).join('');
     note.textContent = term === 1
       ? '4주 기준 정상가 표시 중 (2:1은 1인 금액)'
       : term === 0.95
-        ? '3 TERM(12주) 등록 시 4주 환산가 · 5% 할인 적용'
-        : '6 TERM(24주) 등록 시 4주 환산가 · 10% 할인 적용';
+        ? '3 TERM(12주) 총 결제액 · 5% 할인 적용 (괄호 안은 4주 환산가)'
+        : '6 TERM(24주) 총 결제액 · 10% 할인 적용 (괄호 안은 4주 환산가)';
   }
   document.querySelectorAll('[data-freq]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -797,6 +802,7 @@
   document.querySelectorAll('[data-term]').forEach(btn => {
     btn.addEventListener('click', () => {
       term = parseFloat(btn.dataset.term);
+      mult = parseFloat(btn.dataset.mult || '1');
       document.querySelectorAll('[data-term]').forEach(b => b.classList.toggle('active', b === btn));
       render();
     });
