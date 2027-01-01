@@ -292,6 +292,66 @@
   .sync-badge.cloud { background: #C8F135; color: #0E1721; border-color: #C8F135; }
   .sync-badge.warn { background: #FFD54A; color: #4A3500; border-color: #FFD54A; }
 
+
+  /* v8: member bottom navigation */
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: #fff; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 18px rgba(14,23,33,0.10); }
+  .bottom-nav .bn-btn { min-height: 56px; border: none; background: transparent; border-radius: 12px; font-family: inherit; font-size: 11.5px; font-weight: 800; color: #5A6774; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 4px 2px; }
+  .bottom-nav .bn-btn .bn-ico { font-size: 21px; line-height: 1; }
+  .bottom-nav .bn-btn.active { background: var(--navy); color: #fff; }
+  .bottom-nav .bn-btn:active { transform: scale(0.97); }
+  body.has-bottom-nav { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+  .tabs.cols7 { grid-template-columns: repeat(4, 1fr); }
+
+  /* v8: member home summary cards (high contrast, large) */
+  .home-cards { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+  .home-card { display: block; width: 100%; border-radius: 20px; padding: 18px 18px 17px; background: #fff; border: 1.5px solid var(--line); text-align: left; font-family: inherit; }
+  .home-card.tap { cursor: pointer; }
+  .home-card.tap:active { transform: scale(0.985); }
+  .home-card.hc-primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .hc-label { display: block; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; color: var(--muted); }
+  .home-card.hc-primary .hc-label { color: rgba(255,255,255,0.78); }
+  .hc-main { display: block; font-size: 27px; font-weight: 900; line-height: 1.18; margin-top: 7px; color: var(--ink); word-break: keep-all; }
+  .home-card.hc-primary .hc-main { color: #fff; }
+  .hc-sub { display: block; font-size: 14px; font-weight: 700; color: var(--muted); margin-top: 7px; line-height: 1.4; }
+  .home-card.hc-primary .hc-sub { color: var(--lime); }
+  .home-card.hc-alert { border: 2px solid var(--danger); background: var(--danger-bg); }
+  .home-card.hc-alert .hc-main { color: var(--danger); }
+  .home-card.hc-warn { border: 2px solid #D9A44A; background: var(--warn-bg); }
+  .home-card.hc-warn .hc-main { color: var(--warn); }
+  .home-card.hc-unread .hc-main { color: var(--danger); }
+  .home-card.hc-zero .hc-main { color: var(--ok); }
+
+  /* v8: notices */
+  .notice-item { border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: #fff; margin-bottom: 9px; }
+  .notice-item.unread { border-color: var(--danger); background: #FFF9F9; }
+  .notice-title { font-size: 15.5px; font-weight: 800; }
+  .notice-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .notice-body { font-size: 14px; color: #24313D; margin-top: 7px; white-space: pre-wrap; line-height: 1.55; }
+  .notice-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .read-bar { height: 6px; background: #ECEFF2; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .read-bar i { display: block; height: 100%; background: var(--ok); }
+
+  /* v8: monthly calendar */
+  .view-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #E7ECE8; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; }
+  .cal-cell { min-height: 60px; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit; overflow: hidden; }
+  .cal-cell .dnum { font-size: 12.5px; font-weight: 800; }
+  .cal-cell.out { opacity: 0.28; }
+  .cal-cell.hol { background: #E9ECEF; color: #6C757D; }
+  .cal-cell.hol .dnum { text-decoration: line-through; }
+  .cal-cell.lesson { background: #EAF7EF; border-color: var(--ok); }
+  .cal-cell.end { border: 2px solid var(--danger); }
+  .cal-mark { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; word-break: keep-all; }
+  .cal-mark.dot { color: var(--ok); }
+  .cal-mark.star { color: var(--danger); font-size: 10.5px; }
+  .cal-mark.hname { font-size: 9.5px; color: #6C757D; overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+
+  /* v8: family capacity + reserved pills + team roster */
+  .pill.reserved { background: #ECEFF2; color: #5A6774; }
+  .pill-sess.full { background: #FFD0D0; color: #A31515; }
+  .team-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 5px; font-size: 13px; font-weight: 700; }
+
   @media (min-width: 720px) {
     .quick-grid { grid-template-columns: repeat(2, 1fr); }
     .modal-bg { align-items: center; }
@@ -368,6 +428,7 @@
           </ul>
         </details>
       </div>
+      <div id="memberHomeCards" class="home-cards"></div>
       <div class="pass" id="memberPass"></div>
       <div class="card"><h2>내 보강/변경 이력</h2><div id="myChanges"></div></div>
     </div>
@@ -424,14 +485,40 @@
       </div>
     </div>
 
-    <!-- SCHEDULE (COACH SEPARATED WEEKLY GRID + NL COMMAND) -->
+    <!-- SCHEDULE (COACH SEPARATED WEEKLY GRID + NL COMMAND + v8 MONTH CALENDAR) -->
     <div id="panelSchedule" class="hide">
       <div class="seg2" id="coachTabs">
         <button type="button" class="tab" data-coach="coach_lee">이광성 코치</button>
         <button type="button" class="tab" data-coach="coach_ha">하헌범 코치</button>
       </div>
 
-      <div class="card">
+      <div class="view-toggle">
+        <button type="button" class="tab active" id="viewWeekBtn">🗓 주간 시간표</button>
+        <button type="button" class="tab" id="viewMonthBtn">📅 월간 달력 보기</button>
+      </div>
+
+      <div class="card hide" id="calendarPanel">
+        <div class="week-bar">
+          <button type="button" class="btn btn-soft btn-sm" id="calPrevBtn">◀</button>
+          <span class="week-label mono" id="calLabel">2027년 1월</span>
+          <button type="button" class="btn btn-soft btn-sm" id="calNextBtn">▶</button>
+        </div>
+        <div class="filter-bar" id="calJumpBar">
+          <button type="button" class="filter-btn" data-caljump="0">이번 달</button>
+          <button type="button" class="filter-btn" data-caljump="1">+1개월</button>
+          <button type="button" class="filter-btn" data-caljump="3">+3개월</button>
+          <button type="button" class="filter-btn" data-caljump="6">+6개월</button>
+        </div>
+        <div class="legend">
+          <span class="leg"><i style="background:#EAF7EF;border-color:var(--ok)"></i>수업일 ●</span>
+          <span class="leg"><i style="background:#E9ECEF"></i>공휴일(자동 건너뜀)</span>
+          <span class="leg"><i style="background:#fff;border:2px solid var(--danger)"></i>★ 수강 종료일</span>
+        </div>
+        <div id="calendarGrid" class="cal-grid"></div>
+        <div id="calSummary" class="note-box"></div>
+      </div>
+
+      <div class="card" id="weekView">
         <div class="week-bar">
           <button type="button" class="btn btn-soft btn-sm" id="prevWeekBtn">◀ 이전 주</button>
           <span class="week-label mono" id="weekLabel">1/4 ~ 1/10</span>
@@ -482,6 +569,26 @@
           <button type="button" class="btn btn-soft btn-sm" id="markAllReadBtn">모두 확인</button>
         </div>
         <div id="adminChangeList"></div>
+      </div>
+    </div>
+
+    <!-- NOTICES (v8) — 관리자: 타겟 공지 발송 + 확인 현황 / 회원: 공지함 + [확인했어요] -->
+    <div id="panelNotices" class="hide">
+      <div class="card hide" id="noticeComposeCard">
+        <div class="card-head"><h2>📣 타겟 공지 보내기</h2><span class="tag tag-navy" id="noticeScopeBadge">관리자</span></div>
+        <div id="noticeComposeNote" class="note-box" style="margin-top:0;margin-bottom:10px;"></div>
+        <div id="noticeErr" class="err hide"></div>
+        <div class="field"><label for="noticeScope">대상</label><select id="noticeScope"></select></div>
+        <div class="field hide" id="noticeDayWrap"><label for="noticeDay">요일</label><select id="noticeDay">
+          <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option><option value="목">목요일</option>
+          <option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option></select></div>
+        <div class="field"><label for="noticeTitle">제목</label><input id="noticeTitle" type="text" maxlength="80" placeholder="예: 토요일 정기모임 안내"></div>
+        <div class="field"><label for="noticeBody">내용</label><textarea id="noticeBody" rows="4" maxlength="1000" placeholder="공지 내용을 입력하세요"></textarea></div>
+        <button type="button" class="btn btn-lime" id="noticeSendBtn">공지 보내기</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2 id="noticeListTitle">공지함</h2><span class="tag tag-navy" id="noticeUnreadTag"></span></div>
+        <div id="noticeList"></div>
       </div>
     </div>
 
@@ -541,11 +648,13 @@
     <h3>보강 / 일시 이동 등록</h3>
     <div id="mkErr" class="err hide"></div>
     <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="mkSlotInfo"></div>
+    <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="mkWindowNote"></div>
     <div class="field"><label for="mkMember">회원 이름</label><input id="mkMember" type="text" placeholder="예: 김지연"></div>
-    <div class="row-2">
+    <div class="row-2" id="mkOrigRow">
       <div class="field"><label for="mkOrigDate">기존 결석일 (선택)</label><input id="mkOrigDate" type="date"></div>
       <div class="field"><label for="mkOrigTime">기존 시간 (선택)</label><input id="mkOrigTime" type="text" placeholder="예: 17:00"></div>
     </div>
+    <div class="field hide" id="mkOverrideWrap"><label for="mkOverride">관리자 예외 사유 (선택)</label><input id="mkOverride" type="text" placeholder="예: 개인 일정으로 20일 뒤 보강"></div>
     <div class="field"><label for="mkReason">메모 (선택)</label><input id="mkReason" type="text" placeholder="예: 개인 일정 이동"></div>
     <div class="row-2">
       <button type="button" class="btn btn-soft" data-close="modalMakeup">취소</button>
@@ -661,6 +770,7 @@
   </div>
 </div>
 
+<nav id="bottomNav" class="bottom-nav hide" aria-label="회원 메뉴"></nav>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -677,6 +787,10 @@
   let inspectorTime = null;
   let extendTargetId = null;
   let inspectorPinned = false;
+  let scheduleView = "week";
+  let calMonth = "2027-01";
+  let calData = null;
+  let calCacheKey = "";
 
   const RENEWAL_TAG_CLASS = { extended: "tag tag-ok", pending: "tag tag-warn", unpaid: "tag tag-danger" };
   function renewalTagClass(rs) {
@@ -691,6 +805,8 @@
 
   function isSuperAdmin() { return !!currentUser && SUPER_ADMIN_IDS.indexOf(currentUser.id) !== -1; }
   function isAdminUser() { return !!currentUser && currentUser.role === "admin"; }
+  function isMemberUser() { return !!currentUser && currentUser.role !== "admin"; }
+  function coachOfUser(u) { const c = String((u && u.coach) || ""); return c.indexOf("하헌범") !== -1 ? "coach_ha" : "coach_lee"; }
   function defaultTabFor(u) {
     if (!u) return "";
     if (u.role !== "admin") return "home";
@@ -734,7 +850,7 @@
      STANDALONE ENGINE — client-side port of sites/golden-tennis-admin/app.py
      (seed.json = real init_db() export; DB persists in localStorage)
      ===================================================================== */
-  const DB_KEY = "gtl_pwa_db_v5";
+  const DB_KEY = "gtl_pwa_db_v6";
   const DEFAULT_WEEK = "2027-01-04";
   const ADMIN_IDS = ["admin_lee", "admin_ha", "admin_choi"];
   const CLUB_ADMIN_IDS = ADMIN_IDS;
@@ -1199,7 +1315,7 @@
     return pad2(Math.floor(total / 60)) + ":" + pad2(total % 60);
   }
 
-  function buildWeekGrid(coachId, weekStartDate, users, today) {
+  function buildWeekGrid(coachId, weekStartDate, users, today, includeFamilyTeams) {
     const days = [];
     for (let i = 0; i < 7; i++) days.push(new Date(weekStartDate.getFullYear(), weekStartDate.getMonth(), weekStartDate.getDate() + i));
     const dayIsos = days.map(dateToISO);
@@ -1282,13 +1398,18 @@
       const cells = {};
       slotsList.forEach(t => {
         const items = cellMap[t];
+        const isFamilySlot = items.some(x => x.kind === "family" || x.kind === "parent_child");
+        const famCap = isFamilySlot ? computeFamilyCapacity(coachId, dIso, t, !!includeFamilyTeams) : null;
         items.forEach(item => {
+          if ((item.kind === "family" || item.kind === "parent_child") && famCap) item.capacity = famCap;
           if (item.kind === "regular" || item.kind === "group" || item.kind === "makeup" || item.kind === "cancel_once") {
-            item.info = computeSessionInfo(occCtx, allUsers, item.label, dIso, t, item.kind, dayIsos[0], dayIsos[6], today);
+            const info = computeSessionInfo(occCtx, allUsers, item.label, dIso, t, item.kind, dayIsos[0], dayIsos[6], today);
+            const trimmed = {}; Object.keys(info).forEach(k => { if (info[k] !== null && info[k] !== undefined) trimmed[k] = info[k]; });
+            item.info = trimmed;
           }
         });
         const activeItems = items.filter(x => x.kind !== "cancel_once" && x.kind !== "holiday" && x.kind !== "lunch");
-        cells[t] = { items, conflict: activeItems.length > 1, pending: items.some(x => x.status === "pending") };
+        cells[t] = { items, conflict: (activeItems.length > 1) && !isFamilySlot, pending: items.some(x => x.status === "pending") };
       });
 
       columns.push({
@@ -1367,19 +1488,58 @@
     return 0;
   }
 
-  function fetchSnapshot(weekStartStr) {
+  function fetchSnapshot(weekStartStr, viewerId) {
     const ws = mondayOf(weekStartStr || DEFAULT_WEEK);
     const coaches = (DB.coaches || []).filter(c => c.active === 1).slice()
       .sort((a, b) => (a.coach_id < b.coach_id ? 1 : a.coach_id > b.coach_id ? -1 : 0));
-    const users = (DB.users || []).map(serializeUser).sort(userSort);
-    const history = (DB.change_history || []).slice().sort((a, b) => b.id - a.id).slice(0, 40);
+    const allUsers = (DB.users || []).map(serializeUser).sort(userSort);
+    const viewer = viewerId ? (allUsers.find(u => u.id === viewerId) || null) : null;
+    const isAdminViewer = !!(viewer && viewer.role === "admin");
+    const isSuperViewer = !!(viewer && viewer.role === "admin" && SUPER_ADMIN_IDS.indexOf(viewer.id) !== -1);
+    const isMemberViewer = !!(viewer && viewer.role === "member");
+    const historyAll = (DB.change_history || []).slice().sort((a, b) => b.id - a.id).slice(0, 40);
     const schedules = {};
-    coaches.forEach(c => { schedules[c.coach_id] = buildWeekGrid(c.coach_id, ws, users); });
-    const rooms = { main: buildRoomData("main", users), beginners: buildRoomData("beginners", users) };
-    const unreadLee = history.filter(h => !h.read_by_lee).length;
-    const unreadHa = history.filter(h => !h.read_by_ha).length;
-    const unreadChoi = history.filter(h => !h.read_by_choi).length;
-    const renewalAlerts = users.filter(u => u.role === "member" && (u.alert_stage === "d7" || u.alert_stage === "d0")).map(u => ({
+    coaches.forEach(c => { schedules[c.coach_id] = buildWeekGrid(c.coach_id, ws, allUsers, undefined, isSuperViewer); });
+    const rooms = { main: buildRoomData("main", allUsers), beginners: buildRoomData("beginners", allUsers) };
+    const np = buildNoticesPayload((isAdminViewer || isMemberViewer) ? viewer : null, allUsers, allUsers);
+
+    const snap = {
+      schema: "v8",
+      classes: DB.classes,
+      coaches: coaches,
+      admins: ["이광성", "하헌범", "최유하"],
+      quick_accounts: buildQuickAccounts((DB.users || []).map(serializeUser)),
+      week_start: dateToISO(ws),
+      notices: np.notices,
+      notice_unread_count: np.unread
+    };
+
+    if (isMemberViewer) {
+      redactSchedulesForMember(schedules, viewer);
+      const ownNames = namesForUserName(viewer.name || "");
+      const ownRooms = {};
+      (viewer.active_rooms || []).forEach(room => {
+        if (rooms[room]) { const r = Object.assign({}, rooms[room]); delete r.auto_exited_names; ownRooms[room] = r; }
+      });
+      snap.users = [viewer];
+      snap.history = historyAll.filter(h => lessonMatchesNames(h.member_name, ownNames));
+      snap.renewal_alerts = [];
+      snap.unread_counts = {};
+      snap.schedules = schedules;
+      snap.rooms = ownRooms;
+      snap.home = buildMemberHome(viewer, np.unread);
+      return snap;
+    }
+    if (!isAdminViewer) {
+      redactSchedulesForMember(schedules, null);
+      snap.users = []; snap.history = []; snap.renewal_alerts = []; snap.unread_counts = {};
+      snap.schedules = schedules; snap.rooms = {};
+      return snap;
+    }
+    const unreadLee = historyAll.filter(h => !h.read_by_lee).length;
+    const unreadHa = historyAll.filter(h => !h.read_by_ha).length;
+    const unreadChoi = historyAll.filter(h => !h.read_by_choi).length;
+    const renewalAlerts = allUsers.filter(u => u.role === "member" && (u.alert_stage === "d7" || u.alert_stage === "d0")).map(u => ({
       user_id: u.id, name: u.name, class_name: u.class_name,
       end_date: u.end_date, days_left: u.days_left,
       stage: u.alert_stage,
@@ -1387,15 +1547,17 @@
       sent: u.alert_stage === "d0" ? !!u.alert_d0_sent : !!u.alert_d7_sent,
       monthly_price: u.monthly_price
     }));
-    return {
-      classes: DB.classes,
-      coaches,
-      admins: ["이광성", "하헌범", "최유하"],
-      users, history, renewal_alerts: renewalAlerts,
-      unread_counts: { admin_lee: unreadLee, admin_ha: unreadHa, admin_choi: unreadChoi },
-      week_start: dateToISO(ws),
-      schedules, rooms
-    };
+    snap.users = allUsers;
+    snap.history = historyAll;
+    snap.renewal_alerts = renewalAlerts;
+    snap.unread_counts = { admin_lee: unreadLee, admin_ha: unreadHa, admin_choi: unreadChoi };
+    snap.schedules = schedules;
+    snap.rooms = rooms;
+    if (isSuperViewer) {
+      snap.member_summary = buildMemberSummary(allUsers);
+      snap.schedule_mismatch = buildScheduleMismatch(allUsers);
+    }
+    return snap;
   }
 
   function apiLogin(body) {
@@ -1404,59 +1566,101 @@
     if (!name || !pin) throw new Error("이름과 간편번호를 입력해 주세요.");
     const matched = (DB.users || []).find(u => (u.name === name || u.id === name) && String(u.pin) === pin);
     if (!matched) throw new Error("이름 또는 간편번호가 맞지 않아요.");
-    return { ok: true, user: serializeUser(matched), data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, user: serializeUser(matched), data: fetchSnapshot(body.week || DEFAULT_WEEK, matched.id) };
   }
 
   function apiScheduleMakeup(body) {
-    if (SUPER_ADMIN_IDS.indexOf(body.admin_id || "") === -1) throw apiErr(SUPER_ONLY_ERROR, 403);
-    const coachId = body.coach_id || "coach_lee";
+    const callerId = String(body.user_id || body.admin_id || "").trim();
+    const caller = (DB.users || []).map(serializeUser).find(u => u.id === callerId);
+    if (!caller) throw apiErr("본인 확인이 필요해요.", 403);
+    const isSuper = caller.role === "admin" && SUPER_ADMIN_IDS.indexOf(caller.id) !== -1;
+    const isMember = caller.role === "member";
+    if (!isSuper && !isMember) throw apiErr(SUPER_ONLY_ERROR, 403);
+
+    let coachId = body.coach_id || "coach_lee";
     let memberName = String(body.member_name || "").trim();
     const targetDate = String(body.target_date || "").trim();
-    const targetTime = String(body.target_time || "").trim();
-    const originalDate = String(body.original_date || "").trim() || null;
-    const originalTime = String(body.original_time || "").trim() || null;
-    const reason = String(body.reason || "").trim().slice(0, 100);
-    const changedBy = String(body.changed_by || memberName || "사용자").trim();
+    let targetTime = String(body.target_time || "").trim();
+    let originalDate = String(body.original_date || "").trim() || null;
+    let originalTime = String(body.original_time || "").trim() || null;
+    let reason = String(body.reason || "").trim().slice(0, 100);
+    const overrideReason = String(body.override_reason || "").trim().slice(0, 100);
     const week = body.week || targetDate || DEFAULT_WEEK;
 
-    if (!memberName || !targetDate || !targetTime) throw new Error("이름, 날짜, 시간을 모두 입력해 주세요.");
-    memberName = ALIASES[memberName] || memberName;
+    if (!targetDate || !targetTime) throw apiErr("이름, 날짜, 시간을 모두 입력해 주세요.", 400);
+    const todayS = todayISO();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) throw apiErr("날짜 형식이 올바르지 않아요. (YYYY-MM-DD)", 400);
+    const daysAhead = Math.round((parseISO(targetDate).getTime() - parseISO(todayS).getTime()) / 86400000);
+    let changedBy = "관리자";
+    if (isMember) {
+      const ownNames = namesForUserName(caller.name || "");
+      if (memberName && !lessonMatchesNames(memberName, ownNames) && !ownNames[basePersonName(memberName)]) throw apiErr(MEMBER_MAKEUP_SELF_ERROR, 403);
+      memberName = basePersonName(caller.name || "");
+      coachId = userCoachId(caller);
+      originalDate = null; originalTime = null;
+      changedBy = memberName;
+      if (daysAhead < 0 || daysAhead > MEMBER_MAKEUP_WINDOW_DAYS) throw apiErr(MEMBER_MAKEUP_WINDOW_ERROR, 400);
+    } else {
+      if (!memberName) throw apiErr("이름, 날짜, 시간을 모두 입력해 주세요.", 400);
+      memberName = ALIASES[memberName] || memberName;
+      changedBy = String(body.changed_by || "").trim() || ADMIN_NAMES[callerId] || "관리자";
+      if (daysAhead > SUPER_MAKEUP_WINDOW_DAYS) throw apiErr(SUPER_MAKEUP_WINDOW_ERROR, 400);
+    }
+    if (overrideReason) reason = (reason ? reason + " / " : "") + "예외사유: " + overrideReason;
 
     const hol = (DB.holidays || []).find(h => (h.coach_id === "all" || h.coach_id === coachId) && h.holiday_date === targetDate);
-    if (hol) throw new Error(targetDate + "은 " + hol.reason + "라 수업을 잡을 수 없어요.");
+    if (hol) throw apiErr(targetDate + "은 " + hol.reason + "라 수업을 잡을 수 없어요.", 400);
+
+    const targetDow = (parseISO(targetDate).getDay() + 6) % 7;
+    const isFamilyTarget = familySlotExists(coachId, targetDow, targetTime);
+    let famCap = null;
+    if (isFamilyTarget) {
+      if (isMember && !isParentChildMember(caller)) throw apiErr(FAMILY_MEMBER_ONLY_ERROR, 400);
+      famCap = computeFamilyCapacity(coachId, targetDate, targetTime, false);
+      if (famCap.remaining_seats < 1) throw apiErr(FAMILY_FULL_ERROR, 400);
+    }
+    if (isMember && !isFamilyTarget) {
+      const wsStr = dateToISO(mondayOf(targetDate));
+      const snapNow = fetchSnapshot(wsStr, callerId);
+      const grid = (snapNow.schedules || {})[coachId] || { columns: [] };
+      const col = (grid.columns || []).find(cc => cc.date_iso === targetDate);
+      const cell = col && col.cells ? col.cells[targetTime] : null;
+      if (!col || !cell) throw apiErr(MEMBER_MAKEUP_SLOT_ERROR, 400);
+      const activeItems = (cell.items || []).filter(x => x.kind !== "cancel_once" && x.kind !== "holiday" && x.kind !== "lunch");
+      if (activeItems.length) throw apiErr(MEMBER_MAKEUP_OCCUPIED_ERROR, 409);
+    }
 
     const dup = (DB.lesson_exceptions || []).find(e => e.coach_id === coachId && e.member_name === memberName && e.target_date === targetDate && e.target_time === targetTime);
-    if (dup) throw new Error("같은 날짜·시간에 이미 등록된 보강이에요.");
+    if (dup) throw apiErr("같은 날짜·시간에 이미 등록된 보강이에요.", 409);
 
     const stamp = nowStamp();
     const excId = nextId(DB.lesson_exceptions);
-    DB.lesson_exceptions.push({
-      id: excId, coach_id: coachId, member_name: memberName, regular_lesson_id: null,
-      original_date: originalDate, original_time: originalTime,
-      target_date: targetDate, target_time: targetTime,
-      duration_minutes: 20, exception_type: "makeup", reason: reason, created_at: stamp
-    });
+    DB.lesson_exceptions.push({ id: excId, coach_id: coachId, member_name: memberName, regular_lesson_id: null,
+      original_date: originalDate, original_time: originalTime, target_date: targetDate, target_time: targetTime,
+      duration_minutes: 20, exception_type: "makeup", reason: reason, created_at: stamp });
+    let teamId = null;
+    if (isFamilyTarget) {
+      teamId = nextId(DB.parent_child_teams);
+      DB.parent_child_teams.push({ id: teamId, coach_id: coachId, day_of_week: null, start_time: targetTime, booking_date: targetDate,
+        team_label: memberName, child_name: memberName, age_label: "", parent_name: "", member_name: memberName,
+        payment_status: "pending", kind: "makeup", status: "active", source_exc_id: excId, note: reason, created_at: stamp });
+    }
     let cancelId = null;
     if (originalDate && originalTime) {
-      cancelId = excId + 1;
-      DB.lesson_exceptions.push({
-        id: cancelId, coach_id: coachId, member_name: memberName, regular_lesson_id: null,
-        original_date: originalDate, original_time: originalTime,
-        target_date: null, target_time: null,
-        duration_minutes: 20, exception_type: "cancel_once", reason: targetDate + " " + targetTime + " 보강 이동", created_at: stamp
-      });
+      cancelId = nextId(DB.lesson_exceptions);
+      DB.lesson_exceptions.push({ id: cancelId, coach_id: coachId, member_name: memberName, regular_lesson_id: null,
+        original_date: originalDate, original_time: originalTime, target_date: null, target_time: null,
+        duration_minutes: 20, exception_type: "cancel_once", reason: targetDate + " " + targetTime + " 보강 이동", created_at: stamp });
     }
-
-    const undoPayload = JSON.stringify({ delete_exc_ids: [excId, cancelId].filter(x => x) });
-    const summary = (originalDate && originalTime ? originalDate + " " + originalTime + " 일시 결석 → " : "") + targetDate + " " + targetTime + " 보강 (정규 수업 유지)";
-    DB.change_history.push({
-      id: nextId(DB.change_history), coach_id: coachId, member_name: memberName, changed_by: changedBy,
-      changed_at: stamp, original_command: reason || summary,
-      action_type: cancelId ? "MOVE_ONCE" : "CREATE_MAKEUP", summary, undo_payload: undoPayload,
-      undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
-    });
+    const undoPayload = JSON.stringify({ delete_exc_ids: [excId, cancelId].filter(x => x), delete_team_ids: teamId ? [teamId] : [] });
+    let summary = (originalDate && originalTime ? originalDate + " " + originalTime + " 일시 결석 → " : "") + targetDate + " " + targetTime + " 보강 (정규 수업 유지)";
+    if (isMember) summary += " · 회원 신청";
+    if (isFamilyTarget) summary += " · 부모+아이 " + targetDate + " " + targetTime + " (정원 " + (famCap.booked_teams + 1) + "/" + famCap.max_teams + "팀)";
+    DB.change_history.push({ id: nextId(DB.change_history), coach_id: coachId, member_name: memberName, changed_by: changedBy,
+      changed_at: stamp, original_command: reason || summary, action_type: cancelId ? "MOVE_ONCE" : "CREATE_MAKEUP", summary, undo_payload: undoPayload,
+      undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0 });
     saveDB();
-    return { ok: true, message: memberName + "님 " + summary, data: fetchSnapshot(week) };
+    return { ok: true, message: memberName + "님 " + summary, data: fetchSnapshot(week, callerId) };
   }
 
   function apiScheduleCommand(body) {
@@ -1469,7 +1673,7 @@
 
     // Vacancy query
     if (text.indexOf("빈자리") !== -1 || text.indexOf("빈 시간") !== -1) {
-      const snap = fetchSnapshot(dateToISO(ws));
+      const snap = fetchSnapshot(dateToISO(ws), body.admin_id || null);
       const grid = (snap.schedules && snap.schedules[coachId]) || {};
       const empties = [];
       (grid.columns || []).slice(0, 5).forEach(col => {
@@ -1533,7 +1737,7 @@
         undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
       });
       saveDB();
-      return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws)) };
+      return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws), body.admin_id || null) };
     }
 
     // Add date-specific makeup
@@ -1553,7 +1757,7 @@
       undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
     });
     saveDB();
-    return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws)) };
+    return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws), body.admin_id || null) };
   }
 
   function apiAdminUndo(body) {
@@ -1567,6 +1771,9 @@
     const delIds = {};
     (payload.delete_exc_ids || []).forEach(x => { delIds[Number(x)] = true; });
     DB.lesson_exceptions = (DB.lesson_exceptions || []).filter(e => !delIds[Number(e.id)]);
+    const delTeamIds = {};
+    (payload.delete_team_ids || []).forEach(x => { delTeamIds[Number(x)] = true; });
+    DB.parent_child_teams = (DB.parent_child_teams || []).filter(t => !delTeamIds[Number(t.id)]);
     if (payload.extend) {
       const ext = payload.extend;
       const u = (DB.users || []).find(x => x.id === ext.user_id);
@@ -1594,7 +1801,7 @@
     }
     h.undone = 1;
     saveDB();
-    return { ok: true, data: fetchSnapshot(week) };
+    return { ok: true, data: fetchSnapshot(week, body.admin_id || null) };
   }
 
   function apiMarkRead(body) {
@@ -1608,7 +1815,7 @@
       if (h) h[col] = 1;
     }
     saveDB();
-    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK, body.admin_id || null) };
   }
 
   function apiSaveMember(body) {
@@ -1680,7 +1887,7 @@
     // 달력 기반 4주 자동 반영 (2026-12 결산 엑셀 반영 회원은 엑셀 종료일이 결제 기간 경계라 시간표 만료일을 건드리지 않는다)
     if (!(existing && existing.excel_source)) syncMemberCalendar(coachIdFromName(coach), name, startDate, endDate, fixedSlot, classId);
     saveDB();
-    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK, body.admin_id || null) };
   }
 
   function apiAdminExtend(body) {
@@ -1725,7 +1932,7 @@
     });
     saveDB();
     const disp = basePersonName(u.name || "");
-    return { ok: true, message: disp + "님 +4주 달력 연장 완료 (만료 " + ext.new_end + ", 결제일 " + paymentDate + ")", data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, message: disp + "님 +4주 달력 연장 완료 (만료 " + ext.new_end + ", 결제일 " + paymentDate + ")", data: fetchSnapshot(body.week || DEFAULT_WEEK, body.admin_id || null) };
   }
 
   function apiClubVote(body) {
@@ -1746,7 +1953,8 @@
       DB.poll_votes.push({ room, user_id: userId, user_name: u.name, option_id: optionId, updated_at: stamp });
     }
     saveDB();
-    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    const voterViewer = String(body.admin_id || body.user_id || "").trim();
+    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK, voterViewer || null) };
   }
 
   function apiClubDuesToggle(body) {
@@ -1765,7 +1973,7 @@
       DB.club_dues.push({ room, user_id: userId, month_label: "2027-01", amount: defaultAmt, paid: newPaid, paid_date: pDate });
     }
     saveDB();
-    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK, body.admin_id || null) };
   }
 
   function apiClubLedgerAdd(body) {
@@ -1779,7 +1987,87 @@
     if ((room !== "main" && room !== "beginners") || !title || amount <= 0) throw new Error("내역과 금액을 입력해 주세요.");
     DB.club_ledger.push({ id: nextId(DB.club_ledger), room, entry_date: todayISO(), kind, title, amount: Math.trunc(amount), memo });
     saveDB();
-    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK) };
+    return { ok: true, data: fetchSnapshot(body.week || DEFAULT_WEEK, body.admin_id || null) };
+  }
+
+  /* ===== v8: 타겟 공지 발송 · [확인했어요] · 월간 달력 · 부모+아이 정원 (로컬 엔진) ===== */
+  function apiNoticesList(params) {
+    const vid = String((params && (params.user_id || params.admin_id)) || "").trim();
+    const users = (DB.users || []).map(serializeUser);
+    const viewer = vid ? (users.find(u => u.id === vid) || null) : null;
+    const np = buildNoticesPayload(viewer, users, users);
+    return { ok: true, schema: "v8", notices: np.notices, notice_unread_count: np.unread, viewer_role: viewer ? viewer.role : null };
+  }
+  function apiNoticeCreate(body) {
+    const callerId = String(body.user_id || body.admin_id || "").trim();
+    const caller = (DB.users || []).map(serializeUser).find(u => u.id === callerId);
+    if (!caller || caller.role !== "admin") throw apiErr(NOTICE_ADMIN_ONLY_ERROR, 403);
+    const title = String(body.title || "").trim().slice(0, 80);
+    const text = String(body.body || "").trim().slice(0, 1000);
+    const scope = String(body.target_scope || "all").trim();
+    let targetDay = String(body.target_day || "").trim() || null;
+    if (!title || !text) throw apiErr("공지 제목과 내용을 입력해 주세요.", 400);
+    if (NOTICE_SCOPES.indexOf(scope) === -1) throw apiErr("공지 대상이 올바르지 않아요.", 400);
+    if (scope === "day_of_week") { if (!targetDay || WEEKDAY_MAP[targetDay] === undefined) throw apiErr("요일별 공지는 대상 요일(월~일)을 선택해 주세요.", 400); }
+    else targetDay = null;
+    if (caller.id === "admin_choi" && CHOI_NOTICE_SCOPES.indexOf(scope) === -1) throw apiErr(CHOI_NOTICE_FORBIDDEN_ERROR, 403);
+    DB.notices = DB.notices || []; DB.notice_reads = DB.notice_reads || [];
+    const stamp = nowStamp();
+    const nid = nextId(DB.notices);
+    DB.notices.push({ id: nid, title: title, body: text, target_scope: scope, target_day: targetDay, created_by: ADMIN_NAMES[caller.id] || caller.name || caller.id, created_at: stamp, is_active: 1 });
+    saveDB();
+    const users = (DB.users || []).map(serializeUser);
+    const targetCount = users.filter(u => u.role === "member" && noticeMatchesMember({ target_scope: scope, target_day: targetDay }, u, memberLessonDays(DB.regular_lessons || [], u))).length;
+    return { ok: true, notice_id: nid, message: "공지 발송 완료 · 대상: " + noticeScopeLabel(scope, targetDay) + " (" + targetCount + "명)", data: fetchSnapshot(body.week || DEFAULT_WEEK, callerId) };
+  }
+  function apiNoticeAck(body) {
+    const userId = String(body.user_id || "").trim();
+    const noticeId = Number(body.notice_id || 0);
+    if (!userId || !noticeId) throw apiErr("확인할 공지를 찾지 못했어요.", 400);
+    const caller = (DB.users || []).map(serializeUser).find(u => u.id === userId);
+    if (!caller) throw apiErr("사용자를 찾을 수 없어요.", 404);
+    const nrow = (DB.notices || []).find(n => Number(n.id) === noticeId && n.is_active);
+    if (!nrow) throw apiErr("공지를 찾을 수 없어요.", 404);
+    if (caller.role === "member" && !noticeMatchesMember({ target_scope: nrow.target_scope, target_day: nrow.target_day }, caller, memberLessonDays(DB.regular_lessons || [], caller))) {
+      throw apiErr("이 공지는 회원님 대상이 아니에요.", 403);
+    }
+    DB.notice_reads = DB.notice_reads || [];
+    if (!DB.notice_reads.some(r => Number(r.notice_id) === noticeId && r.user_id === userId)) {
+      DB.notice_reads.push({ notice_id: noticeId, user_id: userId, read_at: nowStamp() });
+      saveDB();
+    }
+    return { ok: true, message: "확인 완료! 안 읽은 공지에서 빠졌어요.", data: fetchSnapshot(body.week || DEFAULT_WEEK, userId) };
+  }
+  function apiCalendar(params) {
+    const vid = String((params && (params.user_id || params.admin_id)) || "").trim();
+    let coachId = String((params && params.coach_id) || "coach_lee").trim();
+    if (coachId !== "coach_lee" && coachId !== "coach_ha") coachId = "coach_lee";
+    const fromIso = String((params && params.from) || "2027-01-01").trim();
+    const toIso = String((params && params.to) || "2027-01-31").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fromIso) || !/^\d{4}-\d{2}-\d{2}$/.test(toIso)) throw apiErr("날짜 형식이 올바르지 않아요. (YYYY-MM-DD)", 400);
+    const span = Math.round((parseISO(toIso).getTime() - parseISO(fromIso).getTime()) / 86400000);
+    if (span < 0 || span > 400) throw apiErr("조회 기간은 최대 1년(400일)까지 가능해요.", 400);
+    const users = (DB.users || []).map(serializeUser);
+    const viewer = vid ? (users.find(u => u.id === vid) || null) : null;
+    const cal = buildMonthCalendar(viewer, coachId, fromIso, toIso);
+    return { ok: true, schema: "v8", from_date: fromIso, to_date: toIso, role: cal.role, coach_id: cal.coach_id, days: cal.days };
+  }
+  function apiFamilyCapacity(params) {
+    const coachId = String((params && params.coach_id) || "coach_lee").trim();
+    const ws = mondayOf((params && params.week) || DEFAULT_WEEK);
+    const slots = [];
+    for (let i = 0; i < 7; i++) {
+      const dObj = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
+      const dIso = dateToISO(dObj);
+      const dow = (dObj.getDay() + 6) % 7;
+      if (PARENT_CHILD_DAYS.indexOf(dow) === -1) continue;
+      const hol = (DB.holidays || []).find(h => (h.coach_id === "all" || h.coach_id === coachId) && h.holiday_date === dIso);
+      (DB.parent_child_capacity || []).filter(r => r.coach_id === coachId && Number(r.day_of_week) === dow)
+        .sort((a, b) => (a.start_time < b.start_time ? -1 : 1))
+        .forEach(r => { slots.push({ date: dIso, day_name: WEEKDAY_NAMES[dow], dow: dow, start_time: r.start_time, holiday: hol ? hol.reason : null, capacity: computeFamilyCapacity(coachId, dIso, r.start_time, false) }); });
+    }
+    slots.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.start_time < b.start_time ? -1 : 1)));
+    return { ok: true, schema: "v8", week_start: dateToISO(ws), coach_id: coachId, slots: slots };
   }
 
   /* =====================================================================
@@ -1966,6 +2254,259 @@
 
   /* ---- v7: 스케줄표 ↔ 결산표 대조 알림 (SUPER_ADMIN 전용 · 최유하/회원 403) ---- */
   const GENERIC_TIMETABLE_NAMES = { "교차": true, "부모·아이 클래스": true, "점심시간": true, "점심": true, "휴무": true };
+
+  /* ===== v8: 타겟 공지 · 회원 프라이버시 마스킹 · 보강 기한(14/30일) · 월간 달력 · 부모+아이 정원 ===== */
+  const NOTICE_SCOPES = ["all", "coach_lee", "coach_ha", "day_of_week", "main_club", "beginners"];
+  const NOTICE_SCOPE_LABELS = { all: "전체 회원", coach_lee: "이광성 코치 수강생", coach_ha: "하헌범 코치 수강생", day_of_week: "요일별 수강생", main_club: "메인클럽방", beginners: "비기너스방" };
+  const CHOI_NOTICE_SCOPES = ["main_club", "beginners"];
+  const CHOI_NOTICE_FORBIDDEN_ERROR = "최유하 관리자는 메인클럽방·비기너스방 공지만 보낼 수 있어요.";
+  const NOTICE_ADMIN_ONLY_ERROR = "공지 발송은 관리자(이광성·하헌범·최유하)만 할 수 있어요.";
+  const MEMBER_MAKEUP_WINDOW_DAYS = 14;
+  const SUPER_MAKEUP_WINDOW_DAYS = 30;
+  const MEMBER_MAKEUP_WINDOW_ERROR = "일반 보강은 오늘 기준 2주(14일) 이내 일정만 신청할 수 있어요.";
+  const SUPER_MAKEUP_WINDOW_ERROR = "관리자 보강은 오늘 기준 1개월(30일) 이내 일정만 등록할 수 있어요.";
+  const MEMBER_MAKEUP_SELF_ERROR = "회원은 본인 보강만 신청할 수 있어요.";
+  const MEMBER_MAKEUP_OCCUPIED_ERROR = "이미 수업이 있는 시간이에요. 빈 시간만 보강을 신청할 수 있어요.";
+  const MEMBER_MAKEUP_SLOT_ERROR = "시간표에 없는 시간이에요. 빈 칸을 눌러 신청해 주세요.";
+  const REDACTED_LESSON_LABEL = "수업 있음(예약됨)";
+  const PARENT_CHILD_MAX_TEAMS = 4;
+  const PARENT_CHILD_DAYS = [5, 6];
+  const FAMILY_FULL_ERROR = "해당 부모+아이 클래스는 4팀 정원이 마감됐어요.";
+  const FAMILY_MEMBER_ONLY_ERROR = "부모+아이 클래스 수강생만 부모+아이 보강을 신청할 수 있어요.";
+  const LESSON_ITEM_KINDS = ["regular", "group", "makeup", "cancel_once", "family"];
+
+  function userCoachId(u) {
+    const cid = u && u.coach_id;
+    if (cid === "coach_lee" || cid === "coach_ha") return cid;
+    return String((u && u.coach) || "").indexOf("하헌범") !== -1 ? "coach_ha" : "coach_lee";
+  }
+  function memberLessonDays(regularLessons, u) {
+    const days = {};
+    const names = namesForUserName(u && u.name);
+    (regularLessons || []).forEach(r => {
+      if (r.status !== "active") return;
+      if (lessonMatchesNames(r.member_name, names)) { const dd = Number(r.day_of_week); if (dd >= 0 && dd < 7) days[WEEKDAY_NAMES[dd]] = true; }
+    });
+    parseSlotText(u && u.fixed_slot).forEach(s => { if (s.dow >= 0 && s.dow < 7) days[WEEKDAY_NAMES[s.dow]] = true; });
+    return days;
+  }
+  function noticeMatchesMember(notice, u, lessonDays) {
+    const scope = notice.target_scope || "all";
+    if (scope === "all") return true;
+    if (scope === "coach_lee") return userCoachId(u) === "coach_lee";
+    if (scope === "coach_ha") return userCoachId(u) === "coach_ha";
+    if (scope === "day_of_week") return !!(notice.target_day && lessonDays && lessonDays[notice.target_day]);
+    if (scope === "main_club") return (u.active_rooms || []).indexOf("main") !== -1;
+    if (scope === "beginners") return (u.active_rooms || []).indexOf("beginners") !== -1;
+    return false;
+  }
+  function noticeScopeLabel(scope, targetDay) {
+    let label = NOTICE_SCOPE_LABELS[scope] || scope;
+    if (scope === "day_of_week" && targetDay) label += " · " + targetDay + "요일";
+    return label;
+  }
+  function buildNoticesPayload(viewer, users, allUsers) {
+    const noticeRows = DB.notices || [];
+    const readRows = DB.notice_reads || [];
+    const reads = {};
+    readRows.forEach(r => { if (!reads[r.notice_id]) reads[r.notice_id] = {}; reads[r.notice_id][r.user_id] = r.read_at; });
+    const members = users.filter(u => u.role === "member");
+    const dayCache = {};
+    const daysOf = (u) => { if (!dayCache[u.id]) dayCache[u.id] = memberLessonDays(DB.regular_lessons || [], u); return dayCache[u.id]; };
+    const out = [];
+    let unread = 0;
+    noticeRows.slice().sort((a, b) => Number(b.id) - Number(a.id)).forEach(n => {
+      if (!n.is_active) return;
+      const scope = n.target_scope;
+      if (viewer && viewer.role === "admin") {
+        const targets = members.filter(u => noticeMatchesMember(n, u, daysOf(u)));
+        const readMap = reads[n.id] || {};
+        const readCount = targets.filter(u => !!readMap[u.id]).length;
+        out.push({ id: n.id, title: n.title, body: n.body, target_scope: scope, target_day: n.target_day || null,
+          scope_label: noticeScopeLabel(scope, n.target_day), created_by: n.created_by, created_at: n.created_at, is_active: n.is_active,
+          read_count: readCount, target_count: targets.length, read_label: readCount + " / " + targets.length + "명 확인" });
+      } else if (viewer && viewer.role === "member") {
+        if (!noticeMatchesMember(n, viewer, daysOf(viewer))) return;
+        const isRead = !!(reads[n.id] && reads[n.id][viewer.id]);
+        if (!isRead) unread += 1;
+        out.push({ id: n.id, title: n.title, body: n.body, target_scope: scope, target_day: n.target_day || null,
+          scope_label: noticeScopeLabel(scope, n.target_day), created_by: n.created_by, created_at: n.created_at,
+          read: isRead, read_at: (reads[n.id] && reads[n.id][viewer.id]) || null });
+      }
+    });
+    return { notices: out, unread: unread };
+  }
+  function parseParentChildLabel(label) {
+    const s = String(label || "").trim();
+    const m = /^([^\s(]+)\s*(\d+)?\s*[\(（]\s*([^\)）]+)\s*[\)）]\s*$/.exec(s);
+    if (!m) return { child: s, age: "", parent: "" };
+    return { child: m[1], age: m[2] || "", parent: String(m[3]).trim() };
+  }
+  function isParentChildClass(classId) { return classId === "family" || classId === "parent_child"; }
+  function isParentChildMember(u) {
+    if (isParentChildClass(u && u.class_id)) return true;
+    const cls = classMap()[(u && u.class_id) || ""];
+    if (cls && String(cls.name || "").indexOf("부모") !== -1) return true;
+    const names = namesForUserName(u && u.name);
+    return (DB.regular_lessons || []).some(r => {
+      if (r.lesson_type !== "family" && r.lesson_type !== "parent_child") return false;
+      const nm = r.member_name || "";
+      if (GENERIC_TIMETABLE_NAMES[nm] || nm === "부모·아이 클래스") return false;
+      return lessonMatchesNames(nm, names);
+    });
+  }
+  function familySlotExists(coachId, dayOfWeek, startTime) {
+    if ((DB.parent_child_capacity || []).some(r => r.coach_id === coachId && Number(r.day_of_week) === dayOfWeek && r.start_time === startTime)) return true;
+    return (DB.regular_lessons || []).some(r => r.coach_id === coachId && Number(r.day_of_week) === dayOfWeek && r.start_time === startTime && (r.lesson_type === "family" || r.lesson_type === "parent_child"));
+  }
+  function computeFamilyCapacity(coachId, dateIso, startTime, includeTeams) {
+    const dow = parseISO(dateIso).getDay(); const dowMon = (dow + 6) % 7;
+    let maxTeams = PARENT_CHILD_MAX_TEAMS;
+    (DB.parent_child_capacity || []).forEach(r => {
+      if (r.coach_id === coachId && Number(r.day_of_week) === dowMon && r.start_time === startTime) maxTeams = Number(r.max_teams) || PARENT_CHILD_MAX_TEAMS;
+    });
+    let regularCnt = 0, makeupCnt = 0, absentCnt = 0;
+    const teams = [];
+    (DB.parent_child_teams || []).forEach(r => {
+      if (r.coach_id !== coachId || r.start_time !== startTime || r.status !== "active") return;
+      if (!r.booking_date && Number(r.day_of_week) === dowMon && r.kind === "regular") { regularCnt += 1; if (includeTeams) teams.push([r.team_label, r.payment_status]); }
+      else if (r.booking_date === dateIso && r.kind === "makeup") { makeupCnt += 1; if (includeTeams) teams.push([r.team_label, r.payment_status]); }
+      else if (r.booking_date === dateIso && r.kind === "temp_absent") absentCnt += 1;
+    });
+    const booked = Math.max(0, regularCnt + makeupCnt - absentCnt);
+    const remaining = Math.max(0, maxTeams - booked);
+    const full = remaining < 1;
+    const out = { max_teams: maxTeams, booked_teams: booked, remaining_seats: remaining, full: full,
+      label: full ? ("마감 (" + maxTeams + "/" + maxTeams + "팀)") : ("현재 " + booked + "/" + maxTeams + "팀 · 잔여 " + remaining + "자리 (보강 가능)"),
+      short_label: full ? (maxTeams + "/" + maxTeams + "팀 · 마감") : (booked + "/" + maxTeams + "팀 · +" + remaining + "자리") };
+    if (includeTeams) out.teams = teams;
+    return out;
+  }
+  function memberOwnsItem(item, viewer) {
+    const info = item.info || {};
+    if (viewer && info.user_id === viewer.id) return true;
+    const label = stripItemSuffix(item.label || "");
+    const names = namesForUserName((viewer || {}).name || "");
+    return !!label && lessonMatchesNames(label, names);
+  }
+  function reservedItem() {
+    return { label: REDACTED_LESSON_LABEL, display_label: REDACTED_LESSON_LABEL, kind: "reserved",
+      info: { display_label: REDACTED_LESSON_LABEL, redacted: true }, redacted: true };
+  }
+  function familyItemForMember(item, cap) {
+    const c = cap || item.capacity || {};
+    const label = c.label || "부모+아이 클래스";
+    return { label: "부모+아이 · " + label, display_label: label, kind: "family", capacity: c, info: { display_label: label, capacity: c } };
+  }
+  function redactSchedulesForMember(schedules, viewer) {
+    Object.keys(schedules || {}).forEach(cId => {
+      const grid = schedules[cId] || {};
+      (grid.columns || []).forEach(col => {
+        const cells = col.cells || {};
+        Object.keys(cells).forEach(t => {
+          const items = cells[t].items || [];
+          const isFamilySlot = items.some(it => it.kind === "family" || it.kind === "parent_child");
+          const newItems = [];
+          if (isFamilySlot) {
+            const capItem = items.find(it => it.capacity); const cap = capItem ? capItem.capacity : null;
+            let famAdded = false;
+            items.forEach(it => {
+              if (it.kind === "family" || it.kind === "parent_child") { if (!famAdded) { newItems.push(familyItemForMember(it, cap)); famAdded = true; } return; }
+              if (it.kind === "holiday" || it.kind === "lunch") { newItems.push(it); return; }
+              if (viewer && memberOwnsItem(it, viewer)) newItems.push(it);
+            });
+          } else {
+            items.forEach(it => {
+              if (LESSON_ITEM_KINDS.indexOf(it.kind) === -1) { newItems.push(it); return; }
+              if (it.kind === "family") { newItems.push(it); return; }
+              if (viewer && memberOwnsItem(it, viewer)) newItems.push(it);
+              else newItems.push(reservedItem());
+            });
+          }
+          cells[t].items = newItems;
+        });
+      });
+    });
+    return schedules;
+  }
+  function buildMemberHome(u, noticeUnread) {
+    const todayS = todayISO();
+    const names = namesForUserName(u.name);
+    const effFrom = u.start_date || todayS;
+    const effTo = u.end_date || addDaysISO(todayS, 180);
+    const occs = [];
+    if (effTo >= effFrom) {
+      ["coach_lee", "coach_ha"].forEach(cid => {
+        const ctx = buildOccurrenceCtx(cid);
+        buildOccurrences(ctx, names, effFrom, effTo).forEach(o => { if (!o.cancelled) occs.push(Object.assign({}, o, { coach_id: cid })); });
+      });
+    }
+    occs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)));
+    let nextLesson = null, sessionNo = null;
+    for (let i = 0; i < occs.length; i++) { if (occs[i].date >= todayS) { nextLesson = occs[i]; sessionNo = i + 1; break; } }
+    const coachNames = { coach_lee: "이광성 코치", coach_ha: "하헌범 코치" };
+    let nextOut = null;
+    if (nextLesson) nextOut = { date: nextLesson.date, day: WEEKDAY_NAMES[(parseISO(nextLesson.date).getDay() + 6) % 7], time: nextLesson.time, kind: nextLesson.kind || "regular", coach_id: nextLesson.coach_id, coach_name: coachNames[nextLesson.coach_id] || "" };
+    const cyc = cycleSessionsForClass(u.class_id);
+    let tot = u.total_sessions;
+    if (tot === null || tot === undefined) tot = totalSessionsForClass(u.class_id, u.term_weeks);
+    return { next_lesson: nextOut, cycle_no: sessionNo ? (((sessionNo - 1) % cyc) + 1) : null, cycle_size: cyc, session_no: sessionNo,
+      total_sessions: (tot === null || tot === undefined) ? null : Number(tot), remaining_sessions: u.remaining_sessions, carryover_sessions: u.carryover_sessions,
+      end_date: u.end_date, days_left: u.days_left, alert_stage: u.alert_stage, renewal_status: u.renewal_status, renewal_label: u.renewal_label,
+      is_paused: u.is_paused, is_expired: u.is_expired, is_grace: u.is_grace, unread_notices: noticeUnread };
+  }
+  function buildMonthCalendar(viewer, coachId, fromIso, toIso) {
+    const hol = {};
+    (DB.holidays || []).forEach(h => { if (h.coach_id === "all" || h.coach_id === coachId) hol[h.holiday_date] = h.reason; });
+    const days = {};
+    let cur = fromIso; let guard = 0;
+    while (cur <= toIso && guard < 400) {
+      const dow = (parseISO(cur).getDay() + 6) % 7;
+      days[cur] = { date: cur, dow: dow, day_name: WEEKDAY_NAMES[dow], holiday: hol[cur] || null, lesson: false, lesson_count: 0, session_nos: [], end_date: false, end_names: [] };
+      cur = addDaysISO(cur, 1); guard += 1;
+    }
+    if (viewer && viewer.role === "member") {
+      const names = namesForUserName(viewer.name || "");
+      const startS = viewer.start_date, endS = viewer.end_date;
+      if (endS && days[endS]) days[endS].end_date = true;
+      if (startS && endS && endS >= startS) {
+        const ctx = buildOccurrenceCtx(userCoachId(viewer));
+        const active = buildOccurrences(ctx, names, startS, endS).filter(o => !o.cancelled && o.date >= startS && o.date <= endS);
+        active.forEach((o, i) => { if (days[o.date] && !days[o.date].holiday) { days[o.date].lesson = true; days[o.date].lesson_count += 1; days[o.date].session_nos.push(i + 1); } });
+      }
+      return { coach_id: userCoachId(viewer), role: "member", days: days };
+    }
+    const regs = (DB.regular_lessons || []).filter(r => r.coach_id === coachId && r.status === "active");
+    Object.keys(days).forEach(iso => {
+      const info = days[iso]; if (info.holiday) return;
+      const dow = (parseISO(iso).getDay() + 6) % 7;
+      let cnt = 0;
+      regs.forEach(r => {
+        if (Number(r.day_of_week) !== dow) return;
+        if (r.effective_from && iso < r.effective_from) return;
+        if (r.effective_until && iso > r.effective_until) return;
+        cnt += 1;
+      });
+      if (cnt) { info.lesson = true; info.lesson_count = cnt; }
+    });
+    (DB.lesson_exceptions || []).forEach(e => {
+      if (e.coach_id !== coachId) return;
+      if (e.exception_type !== "makeup" && e.exception_type !== "move_once") return;
+      if (!e.target_date || e.target_date < fromIso || e.target_date > toIso) return;
+      if (days[e.target_date] && !days[e.target_date].holiday) { days[e.target_date].lesson = true; days[e.target_date].lesson_count += 1; }
+    });
+    (DB.users || []).map(serializeUser).forEach(u => {
+      if (u.role !== "member" || !u.end_date || !days[u.end_date]) return;
+      if (userCoachId(u) !== coachId) return;
+      days[u.end_date].end_date = true;
+      days[u.end_date].end_names.push(basePersonName(u.name));
+    });
+    return { coach_id: coachId, role: "admin", days: days };
+  }
+  function buildQuickAccounts(users) {
+    return users.filter(u => u.role === "admin" || u.is_sample).map(u => ({ id: u.id, name: u.name, role: u.role, pin: u.pin, club_room: u.club_room, club_room_label: u.club_room_label, fixed_slot: u.fixed_slot || "", class_name: u.class_name, is_expired: u.is_expired, is_sample: u.is_sample || 0 }))
+      .sort((a, b) => (a.role !== b.role ? (a.role === "admin" ? -1 : 1) : (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)));
+  }
   function buildScheduleMismatch(users) {
     const memberUsers = (users || []).filter(u => u.role === "member");
     const coachNames = { coach_lee: "이광성 코치", coach_ha: "하헌범 코치" };
@@ -2044,7 +2585,26 @@
     if (!DB) throw new Error("앱 데이터를 아직 불러오지 못했어요.");
     if (p === "api/load") {
       const params = new URLSearchParams(qs);
-      return fetchSnapshot(params.get("week") || DEFAULT_WEEK);
+      return fetchSnapshot(params.get("week") || DEFAULT_WEEK, params.get("user_id") || params.get("admin_id") || null);
+    }
+    if (p === "api/schedule") {
+      const params = new URLSearchParams(qs);
+      const snap = fetchSnapshot(params.get("week") || DEFAULT_WEEK, params.get("user_id") || params.get("admin_id") || null);
+      return { ok: true, schema: "v8", week_start: snap.week_start, schedules: snap.schedules, viewer_id: params.get("user_id") || null };
+    }
+    if (p === "api/notices") {
+      const params = new URLSearchParams(qs);
+      if (method === "POST") return apiNoticeCreate(b);
+      return apiNoticesList({ user_id: params.get("user_id") || params.get("admin_id") });
+    }
+    if (p === "api/notices/ack") return apiNoticeAck(b);
+    if (p === "api/calendar") {
+      const params = new URLSearchParams(qs);
+      return apiCalendar({ user_id: params.get("user_id"), admin_id: params.get("admin_id"), coach_id: params.get("coach_id"), from: params.get("from"), to: params.get("to") });
+    }
+    if (p === "api/family-capacity") {
+      const params = new URLSearchParams(qs);
+      return apiFamilyCapacity({ week: params.get("week"), coach_id: params.get("coach_id") });
     }
     if (p === "api/login") return apiLogin(b);
     if (p === "api/schedule/makeup") return apiScheduleMakeup(b);
@@ -2111,7 +2671,7 @@
           toast("☁️ 클라우드 연결 실패 — 오프라인 캐시로 처리합니다");
           if (String(path).indexOf("api/load") === 0) {
             const params = new URLSearchParams(String(path).split("?")[1] || "");
-            return fetchSnapshot(params.get("week") || DEFAULT_WEEK);
+            return fetchSnapshot(params.get("week") || DEFAULT_WEEK, params.get("user_id") || (currentUser && currentUser.id) || null);
           }
           return localApi(path, method, body);
         }
@@ -2123,7 +2683,8 @@
 
   function renderQuickLogin() {
     const box = $("quickList"); clearNode(box);
-    (state.users || []).filter(u => u.role === "admin" || (u.phone_last4 && String(u.phone_last4).length === 4)).forEach(u => {
+    const roster = (state.quick_accounts && state.quick_accounts.length) ? state.quick_accounts : (state.users || []);
+    roster.filter(u => u.role === "admin" || u.is_sample || (u.phone_last4 && String(u.phone_last4).length === 4)).forEach(u => {
       const btn = el("button", "quick-btn"); btn.type = "button";
       const left = el("div");
       left.appendChild(el("strong", "", u.name));
@@ -2133,7 +2694,7 @@
       btn.appendChild(left); btn.appendChild(el("span", bCls, u.role === "admin" ? "관리자" : (u.is_expired ? "자동탈퇴" : (u.club_room === "main" ? "메인" : "비기너"))));
       btn.addEventListener("click", () => {
         $("loginName").value = u.name;
-        $("loginPin").value = u.id === "admin_lee" ? "0779" : (u.id === "admin_ha" ? "1111" : (u.id === "admin_choi" ? "2222" : u.phone_last4));
+        $("loginPin").value = u.pin || (u.id === "admin_lee" ? "0779" : (u.id === "admin_ha" ? "1111" : (u.id === "admin_choi" ? "2222" : (u.phone_last4 || ""))));
         doLogin();
       });
       box.appendChild(btn);
@@ -2149,29 +2710,33 @@
       sessionStorage.setItem("gtl_pin", $("loginPin").value.trim());
       activeTab = defaultTabFor(currentUser);
       activeRoom = (currentUser.active_rooms && currentUser.active_rooms[0]) || "main";
+      if (currentUser.role !== "admin") activeCoach = coachOfUser(currentUser);
+      scheduleView = "week";
       renderApp();
     } catch (e) { showErr("loginErr", e.message); }
   }
 
   function renderTabs() {
     const tabs = $("appTabs"); clearNode(tabs);
-    const isAdmin = currentUser.role === "admin";
+    if (!isAdminUser()) {
+      // v8: 회원은 하단 4탭 내비게이션 (내 홈 · 시간표/보강 · 클럽방 · 공지함)
+      tabs.classList.add("hide");
+      renderBottomNav();
+      return;
+    }
+    tabs.classList.remove("hide");
+    $("bottomNav").classList.add("hide");
+    document.body.classList.remove("has-bottom-nav");
     const unread = (state.unread_counts && state.unread_counts[currentUser.id]) || 0;
-    const defs = isAdmin
-      ? [
-          { id: "admin", label: "관리자" },
-          { id: "schedule", label: "시간표" },
-          { id: "alerts", label: "이력·알림", badge: unread },
-          { id: "club", label: "클럽방" },
-          { id: "members", label: "회원·요금" }
-        ].concat(isSuperAdmin() ? [{ id: "settlement", label: "정산" }] : [])
-      : [
-          { id: "home", label: "내권" },
-          { id: "schedule", label: "시간표" },
-          { id: "club", label: "클럽방" },
-          { id: "price", label: "요금표" }
-        ];
-    tabs.className = "tabs" + (defs.length > 5 ? " cols6" : (defs.length > 4 ? " cols5" : ""));
+    const defs = [
+      { id: "admin", label: "관리자" },
+      { id: "schedule", label: "시간표" },
+      { id: "alerts", label: "이력·알림", badge: unread },
+      { id: "club", label: "클럽방" },
+      { id: "members", label: "회원·요금" },
+      { id: "notices", label: "📣 공지" }
+    ].concat(isSuperAdmin() ? [{ id: "settlement", label: "💰 정산" }] : []);
+    tabs.className = "tabs" + (defs.length > 6 ? " cols7" : (defs.length > 5 ? " cols6" : (defs.length > 4 ? " cols5" : "")));
     defs.forEach(d => {
       const b = el("button", "tab" + (activeTab === d.id ? " active" : "")); b.type = "button";
       b.appendChild(document.createTextNode(d.label));
@@ -2181,8 +2746,152 @@
     });
   }
 
+  function renderBottomNav() {
+    const nav = $("bottomNav");
+    if (!currentUser || isAdminUser()) { nav.classList.add("hide"); document.body.classList.remove("has-bottom-nav"); return; }
+    nav.classList.remove("hide");
+    document.body.classList.add("has-bottom-nav");
+    clearNode(nav);
+    const unreadN = (state.notices || []).filter(n => !n.read).length;
+    const defs = [
+      { id: "home", ico: "🏠", label: "내 홈" },
+      { id: "schedule", ico: "🗓", label: "시간표/보강" },
+      { id: "club", ico: "🎾", label: "클럽방" },
+      { id: "notices", ico: "📣", label: "공지함", badge: unreadN }
+    ];
+    defs.forEach(d => {
+      const b = el("button", "bn-btn" + (activeTab === d.id ? " active" : "")); b.type = "button";
+      b.appendChild(el("span", "bn-ico", d.ico));
+      const lbl = el("span", "bn-lbl"); lbl.appendChild(document.createTextNode(d.label));
+      if (d.badge > 0) lbl.appendChild(el("span", "badge", d.badge));
+      b.appendChild(lbl);
+      b.addEventListener("click", () => { activeTab = d.id; renderApp(); });
+      nav.appendChild(b);
+    });
+  }
+
+  function renderMemberHomeCards() {
+    const host = $("memberHomeCards"); clearNode(host);
+    const h = state.home || {};
+    const u = (state.users || []).find(x => x.id === currentUser.id) || currentUser;
+    // 1) 다음 수업 일시
+    const c1 = el("div", "home-card hc-primary");
+    c1.appendChild(el("span", "hc-label", "다음 수업 일시"));
+    const nl = h.next_lesson;
+    if (nl) {
+      c1.appendChild(el("span", "hc-main", nl.date + " (" + nl.day + ") " + nl.time));
+      c1.appendChild(el("span", "hc-sub", (nl.coach_name || "") + (nl.kind === "makeup" ? " · 보강 수업" : " · 정규 수업")));
+    } else {
+      c1.appendChild(el("span", "hc-main", "예정된 수업 없음"));
+      c1.appendChild(el("span", "hc-sub", u.is_paused ? "부상·휴회 중이에요" : (h.end_date || u.end_date ? "수강 종료일(" + (h.end_date || u.end_date) + ") 이후 예정된 수업이 없어요" : "고정 스케줄을 확인해 주세요")));
+    }
+    host.appendChild(c1);
+    // 2) 남은 회차 / 종료일 (D-Day)
+    const dl = (h.days_left !== null && h.days_left !== undefined) ? h.days_left : u.days_left;
+    const c2 = el("div", "home-card" + (dl !== null && dl !== undefined && dl <= 7 ? " hc-alert" : (dl !== null && dl !== undefined && dl <= 14 ? " hc-warn" : "")));
+    c2.appendChild(el("span", "hc-label", "남은 회차 · 종료일"));
+    const tot = (h.total_sessions !== null && h.total_sessions !== undefined) ? h.total_sessions : u.total_sessions;
+    const sno = (h.session_no !== null && h.session_no !== undefined) ? h.session_no : null;
+    const rem = (h.remaining_sessions !== null && h.remaining_sessions !== undefined) ? h.remaining_sessions : u.remaining_sessions;
+    let main2;
+    if (tot !== null && tot !== undefined && sno !== null) main2 = tot + "회 중 " + sno + "회차";
+    else if (rem !== null && rem !== undefined) main2 = "잔여 " + rem + "회";
+    else if (tot !== null && tot !== undefined) main2 = "총 " + tot + "회";
+    else main2 = "회차 정보 없음";
+    c2.appendChild(el("span", "hc-main", main2));
+    let sub2 = "종료일 " + (h.end_date || u.end_date || "-");
+    if (u.is_paused) sub2 += " · " + (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회");
+    else if (dl !== null && dl !== undefined) sub2 += " · " + (dl > 0 ? ("D-" + dl) : (dl === 0 ? "D-0 마지막 수업날" : (dl >= -14 ? ("유예 D-" + (14 + dl)) : "기간 종료")));
+    if (rem !== null && rem !== undefined && main2 !== ("잔여 " + rem + "회")) sub2 += " · 잔여 " + rem + "회";
+    if (dl !== null && dl !== undefined && dl >= 0 && dl <= 7) sub2 += " · 재등록 알림 대상";
+    c2.appendChild(el("span", "hc-sub", sub2));
+    host.appendChild(c2);
+    // 3) 안 읽은 공지 (N건) — 탭하면 공지함으로
+    const unread = Number((h.unread_notices !== null && h.unread_notices !== undefined) ? h.unread_notices : (state.notices || []).filter(n => !n.read).length) || 0;
+    const c3 = el("button", "home-card tap " + (unread > 0 ? "hc-unread" : "hc-zero"));
+    c3.type = "button";
+    c3.appendChild(el("span", "hc-label", "안 읽은 공지"));
+    c3.appendChild(el("span", "hc-main", unread > 0 ? ("안 읽은 공지 " + unread + "건") : "0건 · 모두 확인했어요"));
+    c3.appendChild(el("span", "hc-sub", unread > 0 ? "눌러서 공지함에서 확인하고 [확인했어요] 누르기 →" : "새 공지가 오면 여기에 표시돼요"));
+    c3.addEventListener("click", () => { activeTab = "notices"; renderApp(); });
+    host.appendChild(c3);
+  }
+
+  /* ===== v8: 타겟 공지 (관리자 발송 + 확인 현황 / 회원 공지함 + [확인했어요]) ===== */
+  function noticeScopeDefs() {
+    if (currentUser && currentUser.id === "admin_choi") return [
+      { id: "main_club", label: "메인클럽방" }, { id: "beginners", label: "비기너스방" }
+    ];
+    return [
+      { id: "all", label: "전체 회원" }, { id: "coach_lee", label: "이광성 코치 수강생" }, { id: "coach_ha", label: "하헌범 코치 수강생" },
+      { id: "day_of_week", label: "요일별 수강생" }, { id: "main_club", label: "메인클럽방" }, { id: "beginners", label: "비기너스방" }
+    ];
+  }
+  function syncNoticeDayWrap() {
+    const w = $("noticeDayWrap"); if (w) w.classList.toggle("hide", $("noticeScope").value !== "day_of_week");
+  }
+  function renderNoticeCompose() {
+    const card = $("noticeComposeCard");
+    if (!isAdminUser()) { card.classList.add("hide"); return; }
+    card.classList.remove("hide");
+    const sel = $("noticeScope"); const prev = sel.value; clearNode(sel);
+    noticeScopeDefs().forEach(dd => { const o = el("option", "", dd.label); o.value = dd.id; sel.appendChild(o); });
+    if (prev && Array.prototype.some.call(sel.options, o => o.value === prev)) sel.value = prev;
+    if (currentUser.id === "admin_choi") {
+      $("noticeScopeBadge").textContent = "최유하 · 클럽방 공지만";
+      $("noticeComposeNote").textContent = "최유하 관리자는 메인클럽방·비기너스방 공지만 보낼 수 있어요. (다른 대상은 서버에서 403으로 막힘)";
+    } else {
+      $("noticeScopeBadge").textContent = "이광성·하헌범 · 전체 대상";
+      $("noticeComposeNote").textContent = "대상을 고르면 그 대상 회원의 공지함에만 공지가 보여요. 공지마다 [확인했어요]를 누른 수가 N / M명 확인으로 집계됩니다.";
+    }
+    syncNoticeDayWrap();
+  }
+  function renderNotices() {
+    renderNoticeCompose();
+    const isAdmin = isAdminUser();
+    const list = $("noticeList"); clearNode(list);
+    const notices = state.notices || [];
+    $("noticeListTitle").textContent = isAdmin ? "보낸 공지 · 확인 현황" : "공지함";
+    if (isAdmin) $("noticeUnreadTag").textContent = "공지 " + notices.length + "건";
+    else {
+      const unreadN = notices.filter(n => !n.read).length;
+      $("noticeUnreadTag").textContent = unreadN > 0 ? ("안 읽은 공지 " + unreadN + "건") : "모두 확인";
+    }
+    if (!notices.length) { list.appendChild(el("div", "empty", isAdmin ? "보낸 공지가 없어요." : "아직 받은 공지가 없어요.")); return; }
+    notices.forEach(n => {
+      const item = el("div", "notice-item" + (!isAdmin && !n.read ? " unread" : ""));
+      const top = el("div", "chg-top");
+      top.appendChild(el("strong", "notice-title", n.title));
+      top.appendChild(el("span", "tag tag-gray", n.scope_label || ""));
+      item.appendChild(top);
+      item.appendChild(el("div", "notice-meta", n.created_at + " · " + n.created_by));
+      item.appendChild(el("div", "notice-body", n.body));
+      const foot = el("div", "notice-foot");
+      if (isAdmin) {
+        foot.appendChild(el("span", "tag " + (n.target_count > 0 && n.read_count >= n.target_count ? "tag-ok" : "tag-navy"), n.read_label || (n.read_count + " / " + n.target_count + "명 확인")));
+      } else if (n.read) {
+        foot.appendChild(el("span", "tag tag-ok", "확인함" + (n.read_at ? " · " + n.read_at : "")));
+      } else {
+        const b = el("button", "btn btn-lime btn-sm", "확인했어요"); b.type = "button";
+        b.addEventListener("click", async () => {
+          try { const res = await api("api/notices/ack", "POST", { user_id: currentUser.id, notice_id: n.id, week: currentWeek }); state = res.data; renderApp(); toast(res.message || "확인 완료!"); }
+          catch (e) { toast(e.message); }
+        });
+        foot.appendChild(b);
+      }
+      item.appendChild(foot);
+      if (isAdmin) {
+        const pct = n.target_count > 0 ? Math.round((n.read_count / n.target_count) * 100) : 0;
+        const bar = el("div", "read-bar"); const fill = el("i"); fill.style.width = pct + "%"; bar.appendChild(fill); item.appendChild(bar);
+      }
+      list.appendChild(item);
+    });
+  }
+
   function isInspectableItem(item) {
-    if (!item || !item.info) return false;
+    if (!item || item.redacted) return false;
+    if (item.kind === "family" && item.capacity) return true;
+    if (!item.info) return false;
     return item.kind === "regular" || item.kind === "group" || item.kind === "makeup" || item.kind === "cancel_once";
   }
 
@@ -2209,7 +2918,12 @@
           const p = el("div", "pill " + item.kind + (inspectable ? " inspectable" : ""));
           p.appendChild(document.createTextNode(item.label));
           const info = item.info;
-          if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
+          if (item.kind === "family" && item.capacity) {
+            // v8: 부모+아이 슬롯 — 팀 정원 카운트만 (팀 이름·결제 상태는 관리자 인스펙터에서만)
+            p.appendChild(el("span", "pill-sess" + (item.capacity.full ? " full" : ""), item.capacity.short_label || item.capacity.label));
+          } else if (item.redacted) {
+            // 다른 회원 수업 — '수업 있음(예약됨)'만 표시
+          } else if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
             const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
             p.appendChild(el("span", cls, "잔여 " + info.remaining_sessions));
           } else if (info && info.registered && info.cycle_no !== null && info.cycle_no !== undefined && info.cycle_size) {
@@ -2230,8 +2944,21 @@
         });
         td.addEventListener("click", () => {
           if (c.holiday) { toast(c.date_iso + "은 " + c.holiday + "입니다."); return; }
-          if (!isSuperAdmin()) { toast(SUPER_ONLY_ERROR); return; }
-          openMakeupModal(c.date_iso, c.day_name, t, "");
+          const isFam = cell.items.some(x => x.kind === "family");
+          const famCap = isFam ? ((cell.items.find(x => x.capacity) || {}).capacity || null) : null;
+          if (isSuperAdmin()) { openMakeupModal(c.date_iso, c.day_name, t, ""); return; }
+          if (isMemberUser()) {
+            if (isFam) {
+              if (famCap && famCap.remaining_seats > 0) { openMakeupModal(c.date_iso, c.day_name, t, currentUser.name); return; }
+              toast(famCap ? famCap.label : "마감된 시간이에요.");
+              return;
+            }
+            const active = cell.items.filter(x => x.kind !== "holiday" && x.kind !== "lunch" && x.kind !== "cancel_once");
+            if (!active.length) { openMakeupModal(c.date_iso, c.day_name, t, currentUser.name); return; }
+            toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 보강을 신청해 주세요.");
+            return;
+          }
+          toast(SUPER_ONLY_ERROR);
         });
         row.appendChild(td);
       });
@@ -2242,9 +2969,21 @@
 
   function openMakeupModal(dateIso, dayName, time, memberName) {
     mkTarget = { date: dateIso, time: time };
+    const isMem = isMemberUser();
+    const sup = isSuperAdmin();
     $("mkSlotInfo").textContent = (activeCoach === "coach_lee" ? "이광성 코치" : "하헌범 코치") + " · " + dateIso + " (" + dayName + ") " + time;
-    $("mkMember").value = memberName || (currentUser && currentUser.role === "member" ? currentUser.name : "");
-    $("mkOrigDate").value = ""; $("mkOrigTime").value = ""; $("mkReason").value = "";
+    $("mkMember").value = memberName || (isMem && currentUser ? currentUser.name : "");
+    $("mkMember").disabled = isMem;
+    $("mkOrigDate").value = ""; $("mkOrigTime").value = ""; $("mkReason").value = ""; $("mkOverride").value = "";
+    $("mkOrigRow").classList.toggle("hide", isMem);
+    $("mkOverrideWrap").classList.toggle("hide", !sup);
+    const wn = $("mkWindowNote");
+    wn.classList.remove("hide");
+    wn.textContent = isMem
+      ? "일반 보강은 오늘 기준 2주(14일) 이내 빈 시간에만 신청할 수 있어요. 부모+아이 클래스는 토·일 주말 슬롯의 남은 자리(4팀 정원)에 신청됩니다."
+      : (sup ? "관리자 보강은 오늘 기준 1개월(30일) 이내까지 등록할 수 있어요. 부모+아이 클래스는 4팀 정원이 차면 마감됩니다."
+             : SUPER_ONLY_ERROR);
+    $("saveMkBtn").textContent = isMem ? "보강 신청" : "보강 등록";
     showErr("mkErr", "");
     $("modalMakeup").classList.add("open");
   }
@@ -2275,16 +3014,42 @@
     if (!inspectorSel || !grid || inspectorSel.coach !== activeCoach) { inspectorItem = null; inspectorPinned = false; clearInspector(); return; }
     const col = (grid.columns || []).find(c => c.date_iso === inspectorSel.date);
     const cell = col && col.cells && col.cells[inspectorSel.time];
-    const item = cell && (cell.items || []).find(x => x.label === inspectorSel.label && isInspectableItem(x));
+    const item = cell && (cell.items || []).find(x => (x.label === inspectorSel.label || (x.capacity && inspectorSel.label === "부모+아이 클래스")) && isInspectableItem(x));
     if (!col || !item) { inspectorItem = null; inspectorPinned = false; clearInspector(); return; }
     inspectorItem = item; inspectorCol = col; inspectorTime = inspectorSel.time;
     renderInspector();
+  }
+
+  function renderFamilyInspector(item, col, time) {
+    const box = $("slotInspector"); clearNode(box); box.classList.remove("empty");
+    const cap = item.capacity;
+    const head = el("div", "insp-head");
+    const title = el("div", "insp-title");
+    title.appendChild(document.createTextNode("부모+아이 클래스 (4팀 정원)"));
+    title.appendChild(el("small", "", col.day_name + " " + col.short_date + " " + time));
+    head.appendChild(title);
+    head.appendChild(el("span", (cap.full ? "tag tag-danger" : "tag tag-ok"), cap.full ? ("마감 (" + cap.max_teams + "/" + cap.max_teams + "팀)") : ("잔여 " + cap.remaining_seats + "자리")));
+    box.appendChild(head);
+    box.appendChild(el("div", "insp-note", cap.label));
+    const teams = cap.teams || [];
+    if (teams.length) {
+      box.appendChild(el("div", "insp-note", "팀 명단 " + teams.length + "/" + cap.max_teams + "팀 · 관리자(이광성·하헌범) 전용"));
+      teams.forEach(t => {
+        const row = el("div", "team-row");
+        row.appendChild(el("span", "", t[0]));
+        row.appendChild(el("span", t[1] === "paid" ? "tag tag-ok" : "tag tag-warn", t[1] === "paid" ? "입완" : "확인 전"));
+        box.appendChild(row);
+      });
+    } else if (!isAdminUser()) {
+      box.appendChild(el("div", "insp-note", "다른 팀 이름·결제 상태는 보이지 않아요. 남은 자리가 있으면 이 시간을 눌러 보강을 신청할 수 있어요."));
+    }
   }
 
   function renderInspector() {
     const box = $("slotInspector");
     if (!box) return;
     const item = inspectorItem, col = inspectorCol, time = inspectorTime;
+    if (item && !item.info && item.capacity && col) { renderFamilyInspector(item, col, time); return; }
     if (!item || !item.info || !col) { clearInspector(); return; }
     const info = item.info;
     clearNode(box);
@@ -2416,11 +3181,18 @@
   }
 
   function renderSchedule() {
+    const mem = isMemberUser();
+    $("coachTabs").classList.toggle("hide", mem);
     document.querySelectorAll("#coachTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.coach === activeCoach));
     const grid = (state.schedules && state.schedules[activeCoach]) || { range_label: currentWeek, weekday_slots: [], weekend_slots: [], columns: [] };
     $("weekLabel").textContent = grid.range_label;
+    const isMonth = scheduleView === "month";
+    $("weekView").classList.toggle("hide", isMonth);
+    $("calendarPanel").classList.toggle("hide", !isMonth);
+    $("viewWeekBtn").classList.toggle("active", !isMonth);
+    $("viewMonthBtn").classList.toggle("active", isMonth);
     const note = $("coachEmptyNote");
-    if (activeCoach === "coach_ha") {
+    if (activeCoach === "coach_ha" && !mem) {
       note.classList.remove("hide");
       note.textContent = "하헌범 코치 시간표는 이광성 코치와 완전히 분리되어 있어요. 실제 일정표를 주시면 바로 채워 넣을게요! (지금은 빈 칸을 눌러 보강 테스트 가능)";
     } else note.classList.add("hide");
@@ -2429,12 +3201,79 @@
       lock.classList.remove("hide");
       lock.textContent = (currentUser && currentUser.role === "admin")
         ? "클럽방 전용 권한 — 시간표 조회만 가능해요. 스케줄·보강·결제·연장은 이광성·하헌범 관리자만 수정할 수 있어요."
-        : "시간표는 조회만 가능해요. 보강·시간 변경은 이광성·하헌범 관리자에게 요청해 주세요.";
+        : "내 수업은 자세히, 다른 회원 수업은 '수업 있음(예약됨)'으로 가려져요. 빈 칸(또는 부모+아이 잔여 자리)을 눌러 보강을 신청할 수 있어요 · 오늘 기준 2주(14일) 이내.";
     } else lock.classList.add("hide");
-    $("cmdBar").classList.toggle("hide", !isSuperAdmin());
+    $("cmdBar").classList.toggle("hide", !isSuperAdmin() || isMonth);
+    if (isMonth) { renderCalendar(); loadCalendar(); return; }
     buildGridTable($("weekdayTable"), grid.weekday_slots || [], (grid.columns || []).slice(0, 5));
     buildGridTable($("weekendTable"), grid.weekend_slots || [], (grid.columns || []).slice(5, 7));
     restoreInspector();
+  }
+
+  /* ===== v8: 월간 달력 (1/3/6개월 커서 · 수업일 ● · 공휴일 회색 · 종료일 ★) ===== */
+  function calMonthLabel(ym) { const p = ym.split("-"); return p[0] + "년 " + Number(p[1]) + "월"; }
+  function addMonthsYM(ym, delta) {
+    let y = Number(ym.slice(0, 4)); let m = Number(ym.slice(5, 7)) - 1 + delta;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    return y + "-" + String(m + 1).padStart(2, "0");
+  }
+  function monthRange(ym) {
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+    const last = new Date(y, m, 0).getDate();
+    const firstDow = new Date(y, m - 1, 1).getDay(); // 0=일 ... 6=토
+    return { from: ym + "-01", to: ym + "-" + String(last).padStart(2, "0"), lastDay: last, firstDow: firstDow };
+  }
+  async function loadCalendar() {
+    if (!currentUser) return;
+    const r = monthRange(calMonth);
+    const key = currentUser.id + "|" + activeCoach + "|" + r.from + "|" + r.to;
+    if (calCacheKey === key) return;
+    try {
+      const q = "api/calendar?from=" + r.from + "&to=" + r.to + "&coach_id=" + activeCoach + "&user_id=" + encodeURIComponent(currentUser.id);
+      const res = await api(q);
+      if (key === currentUser.id + "|" + activeCoach + "|" + monthRange(calMonth).from + "|" + monthRange(calMonth).to) { calData = res; calCacheKey = key; }
+      renderCalendar();
+    } catch (e) { toast(e.message); }
+  }
+  function renderCalendar() {
+    $("calLabel").textContent = calMonthLabel(calMonth) + (isMemberUser() ? "" : " · " + (activeCoach === "coach_lee" ? "이광성 코치" : "하헌범 코치"));
+    const host = $("calendarGrid"); clearNode(host);
+    ["일", "월", "화", "수", "목", "금", "토"].forEach(dd => host.appendChild(el("div", "cal-dow", dd)));
+    const r = monthRange(calMonth);
+    for (let i = 0; i < r.firstDow; i++) host.appendChild(el("div", "cal-cell out"));
+    const days = (calData && calData.days) || null;
+    let lessonDays = 0; const endDays = [];
+    for (let dday = 1; dday <= r.lastDay; dday++) {
+      const iso = calMonth + "-" + String(dday).padStart(2, "0");
+      const info = days ? days[iso] : null;
+      const cellEl = el("div", "cal-cell");
+      cellEl.appendChild(el("div", "dnum", String(dday)));
+      if (info) {
+        if (info.holiday) cellEl.classList.add("hol");
+        else if (info.lesson) { cellEl.classList.add("lesson"); lessonDays++; }
+        if (info.end_date) { cellEl.classList.add("end"); endDays.push(iso); }
+        if (info.holiday) cellEl.appendChild(el("div", "cal-mark hname", info.holiday));
+        if (info.lesson && !info.holiday) {
+          if (isMemberUser() && info.session_nos && info.session_nos.length) cellEl.appendChild(el("div", "cal-mark dot", "● " + info.session_nos.join(",") + "회"));
+          else cellEl.appendChild(el("div", "cal-mark dot", "●" + (info.lesson_count > 1 && isAdminUser() ? " " + info.lesson_count : "")));
+        }
+        if (info.end_date) {
+          const nm = isMemberUser() ? "★ 종료일" : ("★ " + ((info.end_names || []).slice(0, 2).join(",") || "종료일") + ((info.end_names || []).length > 2 ? "…" : ""));
+          cellEl.appendChild(el("div", "cal-mark star", nm));
+        }
+        cellEl.title = info.holiday ? ("휴무 · " + info.holiday) : (info.lesson ? "수업일" : "") + (info.end_date ? " ★ 수강 종료일" : "");
+      } else {
+        cellEl.classList.add("out");
+      }
+      host.appendChild(cellEl);
+    }
+    const sum = $("calSummary");
+    if (!days) { sum.textContent = "달력을 불러오는 중이에요…"; return; }
+    let txt = calMonthLabel(calMonth) + " 수업일 " + lessonDays + "일";
+    if (endDays.length) txt += " · ★ 종료일 " + endDays.join(", ");
+    if (isMemberUser() && currentUser && currentUser.end_date) txt += " · 내 수강 종료일 " + currentUser.end_date;
+    txt += " · 법정 공휴일은 회색으로 표시되고 회차에서 자동으로 건너뜁니다.";
+    sum.textContent = txt;
   }
 
   function renderMemberPass() {
@@ -3098,14 +3937,15 @@
     $("topSub").textContent = currentUser.name + " · " + (currentUser.role === "admin" ? (currentUser.id === "admin_choi" ? "관리자 · 클럽 총괄 (클럽방 전용 권한)" : "관리자 · 전체 관리") : "회원");
     renderAdminSwitch();
     renderTabs();
-    ["panelMemberHome", "panelAdminConsole", "panelSchedule", "panelAdminAlerts", "panelClub", "panelAdminMembers", "panelSettlement"].forEach(id => $(id).classList.add("hide"));
-    if (activeTab === "home") { $("panelMemberHome").classList.remove("hide"); renderMemberPass(); }
+    ["panelMemberHome", "panelAdminConsole", "panelSchedule", "panelAdminAlerts", "panelClub", "panelAdminMembers", "panelSettlement", "panelNotices"].forEach(id => $(id).classList.add("hide"));
+    if (activeTab === "home") { $("panelMemberHome").classList.remove("hide"); renderMemberHomeCards(); renderMemberPass(); }
     else if (activeTab === "admin") { $("panelAdminConsole").classList.remove("hide"); renderAdminConsole(); }
     else if (activeTab === "schedule") { $("panelSchedule").classList.remove("hide"); renderSchedule(); }
     else if (activeTab === "alerts") { $("panelAdminAlerts").classList.remove("hide"); renderAdminAlerts(); }
     else if (activeTab === "club") { $("panelClub").classList.remove("hide"); renderClub(); }
     else if (activeTab === "members") { $("panelAdminMembers").classList.remove("hide"); $("memberCard").classList.remove("hide"); renderAdminMembers(); }
     else if (activeTab === "price") { $("panelAdminMembers").classList.remove("hide"); $("memberCard").classList.add("hide"); renderPriceRef($("priceRefList")); }
+    else if (activeTab === "notices") { $("panelNotices").classList.remove("hide"); renderNotices(); }
     else if (activeTab === "settlement" && isSuperAdmin()) { $("panelSettlement").classList.remove("hide"); renderSettlement(); loadSettlement(); }
     else { activeTab = defaultTabFor(currentUser); renderApp(); }
   }
@@ -3119,8 +3959,28 @@
 
   async function loadWeek(newWeek) {
     currentWeek = newWeek;
-    try { state = await api("api/load?week=" + encodeURIComponent(currentWeek)); renderSchedule(); } catch (e) { toast(e.message); }
+    try { state = await api("api/load?week=" + encodeURIComponent(currentWeek) + (currentUser ? "&user_id=" + encodeURIComponent(currentUser.id) : "")); renderSchedule(); } catch (e) { toast(e.message); }
   }
+
+  /* ===== v8: 월간 달력 / 공지 컨트롤 ===== */
+  $("viewWeekBtn").addEventListener("click", () => { scheduleView = "week"; renderSchedule(); });
+  $("viewMonthBtn").addEventListener("click", () => { scheduleView = "month"; calData = null; calCacheKey = ""; renderSchedule(); });
+  $("calPrevBtn").addEventListener("click", () => { calMonth = addMonthsYM(calMonth, -1); calData = null; calCacheKey = ""; renderSchedule(); });
+  $("calNextBtn").addEventListener("click", () => { calMonth = addMonthsYM(calMonth, 1); calData = null; calCacheKey = ""; renderSchedule(); });
+  document.querySelectorAll("[data-caljump]").forEach(b => b.addEventListener("click", () => { calMonth = addMonthsYM(todayISO().slice(0, 7), Number(b.dataset.caljump) || 0); calData = null; calCacheKey = ""; renderSchedule(); }));
+  $("noticeScope").addEventListener("change", syncNoticeDayWrap);
+  $("noticeSendBtn").addEventListener("click", async () => {
+    showErr("noticeErr", "");
+    try {
+      const res = await api("api/notices", "POST", {
+        admin_id: currentUser.id, user_id: currentUser.id,
+        title: $("noticeTitle").value.trim(), body: $("noticeBody").value.trim(),
+        target_scope: $("noticeScope").value, target_day: $("noticeDay").value, week: currentWeek
+      });
+      state = res.data; $("noticeTitle").value = ""; $("noticeBody").value = "";
+      renderApp(); toast(res.message || "공지 발송 완료!");
+    } catch (e) { showErr("noticeErr", e.message); }
+  });
   $("prevWeekBtn").addEventListener("click", () => loadWeek(shiftWeek(currentWeek, -7)));
   $("nextWeekBtn").addEventListener("click", () => loadWeek(shiftWeek(currentWeek, 7)));
 
@@ -3139,9 +3999,10 @@
     showErr("mkErr", "");
     try {
       const res = await api("api/schedule/makeup", "POST", {
-        admin_id: currentUser.id, coach_id: activeCoach, member_name: $("mkMember").value.trim(),
+        admin_id: currentUser.id, user_id: currentUser.id, coach_id: activeCoach, member_name: $("mkMember").value.trim(),
         target_date: mkTarget.date, target_time: mkTarget.time,
         original_date: $("mkOrigDate").value, original_time: $("mkOrigTime").value.trim(),
+        override_reason: $("mkOverride") ? $("mkOverride").value.trim() : "",
         reason: $("mkReason").value.trim(), changed_by: currentUser.name, week: currentWeek
       });
       state = res.data; $("modalMakeup").classList.remove("open"); renderApp(); toast(res.message);
@@ -3262,19 +4123,21 @@
       renderApp();
       return;
     }
-    state = fetchSnapshot(DEFAULT_WEEK);
+    calMonth = todayISO().slice(0, 7);
+    const savedId = sessionStorage.getItem("gtl_user_id") || "";
+    // v8: 신원(회원/관리자)에 따라 권한별 스냅샷 — 회원은 본인 것만 + 다른 수업은 '수업 있음(예약됨)' 마스킹
+    state = fetchSnapshot(DEFAULT_WEEK, savedId || null);
     if (syncMode() === "cloud") {
       try {
-        const cloudSnap = await cloudRequest("api/load?week=" + encodeURIComponent(state.week_start || DEFAULT_WEEK), "GET", null);
+        const cloudSnap = await cloudRequest("api/load?week=" + encodeURIComponent(state.week_start || DEFAULT_WEEK) + (savedId ? "&user_id=" + encodeURIComponent(savedId) : ""), "GET", null);
         if (cloudSnap && Array.isArray(cloudSnap.users)) { state = cloudSnap; cloudOnline = true; }
       } catch (e) { cloudOnline = false; }
     }
     updateSyncBadge();
     currentWeek = state.week_start || DEFAULT_WEEK;
-    const savedId = sessionStorage.getItem("gtl_user_id");
     if (savedId && state.users) {
       const u = state.users.find(x => x.id === savedId);
-      if (u) { currentUser = u; activeTab = defaultTabFor(u); activeRoom = (u.active_rooms && u.active_rooms[0]) || "main"; }
+      if (u) { currentUser = u; activeTab = defaultTabFor(u); activeRoom = (u.active_rooms && u.active_rooms[0]) || "main"; if (u.role !== "admin") activeCoach = coachOfUser(u); }
     }
     renderApp();
   })();
