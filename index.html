@@ -39,6 +39,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  section[id] { scroll-margin-top: 74px; }
   body {
     font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
     background: var(--bg);
@@ -220,6 +221,19 @@
   .install-main .install-tag { background: var(--lime); color: var(--navy); }
   .install-main p { color: rgba(255,255,255,0.80); }
   .install-main h3 { font-size: 27px; }
+  .install-flow { display: grid; gap: 6px; margin: 2px 0 6px; }
+  .install-flow div {
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 11px; padding: 8px 11px;
+    font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9);
+  }
+  .install-flow span {
+    width: 21px; height: 21px; border-radius: 6px; flex-shrink: 0;
+    background: var(--lime); color: var(--navy);
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
   .install-go {
     width: 100%; min-height: 58px; font-size: 17px; border-radius: 14px;
     margin-top: auto;
@@ -516,9 +530,14 @@
       <span class="install-tag">안드로이드 · PC (Chrome / Edge)</span>
       <h3>버튼 한 번으로<br>바로 설치</h3>
       <p>아래 버튼을 누르면 설치 화면이 자동으로 뜹니다. 현재 쓰는 브라우저에 맞는 설치 안내가 나와요.</p>
+      <div class="install-flow">
+        <div><span>1</span>버튼 누르기</div>
+        <div><span>2</span>뜨는 설치 팝업에서 ‘설치’ 확인</div>
+        <div><span>3</span>홈 화면 · 바탕화면에 앱 아이콘 생성</div>
+      </div>
       <button type="button" class="btn btn-lime install-go" id="installNowBtn">📲 바로 설치하기</button>
       <div class="install-sub">
-        <span>설치 후 홈 화면 · 바탕화면에 아이콘 생성</span>
+        <span>플레이스토어 검색·APK 파일 불필요</span>
         <a href="/app/">앱 먼저 열어보기 →</a>
       </div>
     </article>
