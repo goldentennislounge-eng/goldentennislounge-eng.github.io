@@ -43,6 +43,8 @@
     --c-hol: #E9ECEF;
     --c-hol-ink: #495057;
     --c-warn-bd: #F59E0B;
+    --c-coupon: #CFF3EE;
+    --c-coupon-ink: #0A5C55;
     --r: 16px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -142,6 +144,8 @@
   .pill.makeup { background: var(--c-mk); color: var(--c-mk-ink); }
   .pill.cancel_once { background: var(--c-can); color: var(--c-can-ink); text-decoration: line-through; }
   .pill.family { background: var(--c-fam); color: var(--c-fam-ink); }
+  .pill.coupon { background: var(--c-coupon); color: var(--c-coupon-ink); box-shadow: inset 0 0 0 1px rgba(10,92,85,0.40); }
+  .pill.coupon .pill-coupon-tag { display: inline-block; margin-left: 2px; padding: 0 3px; border-radius: 4px; background: #0A5C55; color: #fff; font-size: 0.82em; font-weight: 800; line-height: 1.25; vertical-align: 1px; }
   .pill.lunch { background: var(--c-lun); color: var(--c-lun-ink); }
   .pill.holiday { background: var(--c-hol); color: var(--c-hol-ink); }
   td.warn-bd { outline: 2px solid var(--c-warn-bd); outline-offset: -2px; }
@@ -277,6 +281,49 @@
   .renew-btn.active.extended { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
   .renew-btn.active.pending { background: var(--warn-bg); border-color: #D9A44A; color: var(--warn); }
   .renew-btn.active.unpaid { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+  /* v8.4: 신규 회원 이용 안내 (강조 규정 박스 · 4단계 카드) */
+  .policy-banner.emph { border: 2px solid var(--navy); border-left: 7px solid #D93838; background: #FFF4D6; box-shadow: 0 2px 0 rgba(14,23,33,0.10); }
+  .policy-banner.emph .pb-main { font-size: 15px; font-weight: 900; color: var(--navy); line-height: 1.5; }
+  .policy-banner .pb-cta { margin-top: 8px; width: 100%; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--navy); background: var(--navy); color: var(--lime); font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
+  .guide-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .guide-rules { background: #FFF9E8; border: 2.5px solid var(--navy); border-radius: 16px; padding: 13px 14px; }
+  .guide-rules h3 { font-size: 15.5px; font-weight: 900; color: var(--navy); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .guide-rules ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .guide-rules li { display: flex; gap: 7px; font-size: 14px; font-weight: 800; color: #1B2733; line-height: 1.42; word-break: keep-all; }
+  .guide-rules li b { color: #C21D1D; font-weight: 900; }
+  .guide-rules li .gr-num { flex: none; width: 21px; height: 21px; border-radius: 999px; background: var(--navy); color: var(--lime); font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .guide-note { font-size: 11.5px; font-weight: 700; color: #6B5A20; margin-top: 8px; }
+  .guide-steps { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .guide-step { display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 11px 12px; }
+  .guide-step .gs-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; background: #EEF3FA; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .guide-step .gs-title { font-size: 15.5px; font-weight: 900; color: var(--navy); line-height: 1.3; }
+  .guide-step .gs-desc { font-size: 13px; font-weight: 700; color: #3B4A59; margin-top: 2px; line-height: 1.4; word-break: keep-all; }
+  @media (min-width: 620px) { .guide-steps { grid-template-columns: repeat(2, 1fr); } }
+
+  /* v8.4: 쿠폰제 회원 화면 */
+  .home-card.hc-coupon { background: #E9FBF8; border: 2.5px solid #0A5C55; }
+  .home-card.hc-coupon .hc-label { color: #0A5C55; }
+  .home-card.hc-coupon .hc-main { color: #073F3A; font-size: 25px; }
+  .home-card.hc-coupon .hc-sub { color: #17554F; }
+  .coupon-big { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .coupon-big .cb-cell { background: rgba(255,255,255,0.78); border-radius: 11px; padding: 8px 9px; min-width: 0; }
+  .coupon-big .cb-cell span { display: block; font-size: 11px; font-weight: 800; color: #0A5C55; }
+  .coupon-big .cb-cell strong { display: block; font-size: 18px; font-weight: 900; color: #073F3A; line-height: 1.2; word-break: keep-all; }
+  .coupon-row { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 13px; background: #fff; margin-bottom: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .coupon-row.is-today { border-color: var(--danger); background: #FFF7F7; }
+  .coupon-row .cr-main { min-width: 0; flex: 1 1 150px; }
+  .coupon-row .cr-main strong { display: block; font-size: 16px; font-weight: 900; color: var(--navy); }
+  .coupon-row .cr-main span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .same-day-badge { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 900; }
+  .coupon-move-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: #0A5C55; color: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; font-weight: 800; }
+  .coupon-move-bar .btn-sm { min-height: 34px; }
+  .coupon-tag { background: #E9FBF8; color: #0A5C55; box-shadow: inset 0 0 0 1px rgba(10,92,85,0.35); }
+  .tag-coupon { background: #E9FBF8; color: #0A5C55; box-shadow: inset 0 0 0 1px rgba(10,92,85,0.35); }
+  .coupon-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .coupon-admin-grid .field { margin-bottom: 0; }
+  .coupon-admin-grid .field.full { grid-column: 1 / -1; }
+  @media (max-width: 420px) { .coupon-admin-grid { grid-template-columns: 1fr; } }
+
   .hide { display: none !important; }
 
   /* v7: top policy banner (첫 화면 · 회원 홈) */
@@ -456,17 +503,18 @@
   </section>
 
   <section id="viewLogin">
-    <div class="policy-banner" id="policyBannerLogin">
+    <div class="policy-banner emph" id="policyBannerLogin">
       <div class="pb-main">📌 수강 기간은 정해져 있습니다. 코치의 사정으로 인한 보강이 아닌 경우, 수강 기간이 지난 뒤에는 보강이 이루어지지 않습니다.</div>
       <details>
         <summary>자세히 보기</summary>
         <ul>
           <li>법정 공휴일은 회차 차감 없이 기간에서 자동으로 넘어갑니다.</li>
           <li>개인 사정 보강은 등록된 수강 기간 안에서만 신청할 수 있습니다.</li>
-          <li>부상·병원 등 부득이한 휴회는 종료일 전에 담당 코치님께 말씀해 주세요.</li>
+          <li>부상·병원 등 부득이한 휴회는 종료일 전에 담당 코치님께 말씀해 주세요. (부상 시 병원 진단서 지참 필수)</li>
           <li>수강 종료 7일 전과 마지막 수업일에 재등록 알림을 드립니다.</li>
         </ul>
       </details>
+      <button type="button" class="pb-cta" id="openGuideLoginBtn">📖 신규 회원 앱 이용 안내 보기</button>
     </div>
     <div class="login-hero">
       <h1>이광성·하헌범 코치별<br>주간 시간표 · 클럽 · 회원 관리</h1>
@@ -498,20 +546,26 @@
 
     <!-- MEMBER HOME -->
     <div id="panelMemberHome" class="hide">
-      <div class="policy-banner" id="policyBannerHome">
+      <div class="policy-banner emph" id="policyBannerHome">
         <div class="pb-main">📌 수강 기간은 정해져 있습니다. 코치의 사정으로 인한 보강이 아닌 경우, 수강 기간이 지난 뒤에는 보강이 이루어지지 않습니다.</div>
         <details>
           <summary>자세히 보기</summary>
           <ul>
             <li>법정 공휴일은 회차 차감 없이 기간에서 자동으로 넘어갑니다.</li>
             <li>개인 사정 보강은 등록된 수강 기간 안에서만 신청할 수 있습니다.</li>
-            <li>부상·병원 등 부득이한 휴회는 종료일 전에 담당 코치님께 말씀해 주세요.</li>
+            <li>부상·병원 등 부득이한 휴회는 종료일 전에 담당 코치님께 말씀해 주세요. (부상 시 병원 진단서 지참 필수)</li>
             <li>수강 종료 7일 전과 마지막 수업일에 재등록 알림을 드립니다.</li>
           </ul>
         </details>
+        <button type="button" class="pb-cta" id="openGuideBtn">📖 앱 이용 안내 · 꼭 지켜야 할 규정 보기</button>
       </div>
+      <div id="homeGuide" class="guide-wrap" style="margin-bottom:12px"></div>
       <div id="memberHomeCards" class="home-cards"></div>
       <div class="pass" id="memberPass"></div>
+      <div class="card hide" id="couponBookingsCard">
+        <div class="card-head"><h2>🎟️ 나의 쿠폰 수업</h2><span class="tag tag-coupon" id="couponBookingsTag"></span></div>
+        <div id="couponBookingList"></div>
+      </div>
       <div class="card"><h2>내 보강/변경 이력</h2><div id="myChanges"></div></div>
     </div>
 
@@ -613,6 +667,7 @@
         <div class="legend">
           <span class="leg"><i style="background:var(--c-reg)"></i>정규 (1:1·2:1)</span>
           <span class="leg"><i style="background:var(--c-mk)"></i>보강</span>
+          <span class="leg"><i style="background:var(--c-coupon);border-color:rgba(10,92,85,0.5)"></i>🎟️ 쿠폰제</span>
           <span class="leg"><i style="background:var(--c-fam)"></i>단체 (부모+아이)</span>
           <span class="leg"><i style="background:var(--c-lun)"></i>점심</span>
           <span class="leg"><i style="background:var(--c-hol)"></i>휴무</span>
@@ -622,6 +677,7 @@
 
         <div id="coachEmptyNote" class="warn-box hide"></div>
         <div id="scheduleLockNote" class="warn-box hide"></div>
+        <div id="couponMoveBar" class="coupon-move-bar hide"></div>
         <div id="slotInspector" class="inspector empty"><div class="insp-empty">시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요. 이름 아래 배지(예: 2/8)는 12월 결산표 기준 회차 진행 — 빨간 4/4는 마지막 회차, +1은 총회차 초과, 종료는 잔여 0회예요.</div></div>
         <div class="tt-wrap tt9-wrap"><table class="tt tt9" id="weekTable"></table></div>
         <div class="tt-cap">왼쪽 평일 시간 · 오른쪽 주말 시간 · 칸을 누르면 상세·보강 창이 열려요</div>
@@ -718,6 +774,24 @@
 
     <!-- ADMIN MEMBERS / PRICE TABLE -->
     <div id="panelAdminMembers" class="hide">
+      <div class="card hide" id="couponAdminCard">
+        <div class="card-head"><h2>🎟️ 쿠폰제(시간 미정) 회원 등록·설정</h2><span class="tag tag-coupon">4주 28일 · 수정 최대 5회</span></div>
+        <div id="couponAdminNote" class="note-box" style="margin-top:0;margin-bottom:10px;">회원을 선택해 쿠폰제로 전환하거나, 신규 쿠폰제 회원을 등록하세요. 쿠폰제 회원은 4주 이용 기간 안에서 원하는 날짜·시간에 수업을 신청하고 최대 5회까지 일정을 바꿀 수 있어요(수업 당일 수정 불가). 정규 수업·결산표·일반 회원 숫자는 바뀌지 않아요.</div>
+        <div id="couponAdminErr" class="err hide"></div>
+        <div class="coupon-admin-grid">
+          <div class="field full"><label for="cpTarget">대상 회원</label><select id="cpTarget"></select></div>
+          <div class="field" id="cpNameWrap"><label for="cpName">신규 회원 이름</label><input id="cpName" type="text" placeholder="예: 홍길동"></div>
+          <div class="field" id="cpPhoneWrap"><label for="cpPhone">휴대폰 뒷자리 4자리 (간편번호)</label><input id="cpPhone" type="text" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+          <div class="field"><label for="cpCoach">담당 코치</label><select id="cpCoach"><option value="coach_lee">이광성 코치</option><option value="coach_ha">하헌범 코치</option></select></div>
+          <div class="field"><label for="cpTotal">쿠폰 횟수 (회)</label><input id="cpTotal" type="number" min="1" max="100" value="4"></div>
+          <div class="field"><label for="cpStart">이용 시작일</label><input id="cpStart" type="date"></div>
+          <div class="field"><label for="cpEnd">이용 종료일 (4주 = 시작일+27일)</label><input id="cpEnd" type="date"></div>
+          <div class="field"><label for="cpLimit">수정 가능 횟수 (기본 5회)</label><input id="cpLimit" type="number" min="0" max="50" value="5"></div>
+          <div class="field"><label for="cpPause">회원 상태</label><select id="cpPause"><option value="active">정상 수강</option><option value="injury">부상 휴회 (알림 중지)</option><option value="paused">일반 휴회 (알림 중지)</option></select></div>
+        </div>
+        <div class="note-box" id="cpPreview" style="margin-top:8px;margin-bottom:8px;"></div>
+        <button type="button" class="btn btn-lime" id="cpSaveBtn">🎟️ 쿠폰제 회원 등록·설정</button>
+      </div>
       <div class="card" id="memberCard">
         <div class="card-head"><h2>회원 목록 · 자격 관리</h2><button type="button" class="btn btn-lime btn-sm" id="openAddMemberBtn">+ 회원 등록</button></div>
         <div id="memberList"></div>
@@ -844,6 +918,31 @@
   </div>
 </div>
 
+<!-- MODAL: GUIDE (v8.4 — 신규 회원 앱 이용 안내) -->
+<div class="modal-bg" id="modalGuide">
+  <div class="modal">
+    <h3>📖 앱 이용 안내</h3>
+    <div id="guideModalBody" class="guide-wrap"></div>
+    <div style="height:10px"></div>
+    <button type="button" class="btn btn-navy" data-close="modalGuide">확인했어요</button>
+  </div>
+</div>
+
+<!-- MODAL: COUPON BOOK / RESCHEDULE (v8.4) -->
+<div class="modal-bg" id="modalCoupon">
+  <div class="modal">
+    <h3 id="couponModalTitle">🎟️ 쿠폰 수업 신청</h3>
+    <div id="cpErr" class="err hide"></div>
+    <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="couponModalInfo"></div>
+    <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="couponModalNote"></div>
+    <div class="field"><label for="couponReason">메모 (선택)</label><input id="couponReason" type="text" maxlength="100" placeholder="예: 개인 일정"></div>
+    <div class="row-2">
+      <button type="button" class="btn btn-soft" data-close="modalCoupon">취소</button>
+      <button type="button" class="btn btn-lime" id="couponSaveBtn">신청하기</button>
+    </div>
+  </div>
+</div>
+
 <nav id="bottomNav" class="bottom-nav hide" aria-label="회원 메뉴"></nav>
 <div class="toast" id="toast"></div>
 
@@ -871,6 +970,26 @@
   let settlementShare = 50;
   let settlementWithholding = true;
   let settlementData = null;
+
+  /* =====================================================================
+     v8.4: 신규 회원 앱 이용 안내 — 규정집 최종본이 오면 아래 두 상수만 고치면
+     내 홈(강조 박스·4단계 카드)과 이용 안내 모달에 그대로 반영됩니다.
+     ===================================================================== */
+  const HOME_RULES = [
+    "수강은 <b>4주 1 TERM</b> 기준 — 기간이 끝나면 자동 연장·이월 없음",
+    "<b>코치 사정 외</b> 연장·보강 불가 · 부상 휴회는 <b>병원 진단서</b> 지참 필수",
+    "<b>정규 확정 보강</b>은 취소·재변경 불가 · 원래 시간은 즉시 비워짐",
+    "<b>쿠폰제 회원</b>은 4주 안에서 신청 · <b>수정 최대 5회</b> · <b>수업 당일 수정 불가</b>"
+  ];
+  const APP_GUIDE_STEPS = [
+    { ico: "🏠", title: "① 내 홈 확인", desc: "수강 반 · 이용 기간 · 남은 회차/수정 횟수를 먼저 확인해요" },
+    { ico: "🎾", title: "② 예약 · 보강", desc: "빈자리를 톡 누르고 동의 체크 후 확정! 공휴일·점심은 자동으로 빠져요" },
+    { ico: "🔔", title: "③ 종료 알림", desc: "종료 7일 전 · 마지막 날 자동 알림으로 재등록을 놓치지 않아요" },
+    { ico: "💬", title: "④ 클럽방 · 공지", desc: "내 클럽방 회비·투표·공지 [확인했어요]까지 한 곳에서 확인해요" }
+  ];
+  let couponModalTarget = null; // { mode: 'book'|'move', date, time, day, bookingId, origDate, origTime }
+  let couponMoveTarget = null;  // 일정 변경 대기: { bookingId, origDate, origTime, label }
+  let couponAdminPrefill = null;
 
   const RENEWAL_TAG_CLASS = { extended: "tag tag-ok", pending: "tag tag-warn", unpaid: "tag tag-danger" };
   function renewalTagClass(rs) {
@@ -2762,11 +2881,12 @@
     activeTab = ""; activeCoach = "coach_lee"; activeRoom = "main"; scheduleView = "week";
     calData = null; calCacheKey = ""; inspectorSel = null; inspectorItem = null; inspectorCol = null; inspectorTime = null; inspectorPinned = false;
     extendTargetId = null; settlementData = null; scheduleMismatch = null;
+    couponModalTarget = null; couponMoveTarget = null; couponAdminPrefill = null;
     try { Object.keys(settleSchedCache).forEach(k => delete settleSchedCache[k]); } catch (e) { /* ignore */ }
     settleLedger = null; settleLedgerLoading = false; settleLedgerFailedWeek = "";
   }
   function wipeDynamicViews() {
-    const ids = ["appTabs", "adminSwitch", "memberHomeCards", "memberPass", "myChanges", "consoleMemberSummary", "consoleMismatchList", "consoleMemberList", "consoleAlertList", "consoleRecentList", "consoleClubSummary", "settleTotals", "settleCoachCards", "settleRolloverInfo", "renewalAlertList", "mismatchAlertList", "adminChangeList", "noticeList", "pollList", "ledgerList", "duesList", "roomMembersList", "memberList", "priceRefList", "bottomNav", "weekTable", "calendarGrid", "cmdResult"];
+    const ids = ["appTabs", "adminSwitch", "memberHomeCards", "memberPass", "myChanges", "homeGuide", "couponBookingList", "guideModalBody", "consoleMemberSummary", "consoleMismatchList", "consoleMemberList", "consoleAlertList", "consoleRecentList", "consoleClubSummary", "settleTotals", "settleCoachCards", "settleRolloverInfo", "renewalAlertList", "mismatchAlertList", "adminChangeList", "noticeList", "pollList", "ledgerList", "duesList", "roomMembersList", "memberList", "priceRefList", "bottomNav", "weekTable", "calendarGrid", "cmdResult"];
     ids.forEach(id => { const n = $(id); if (n) clearNode(n); });
     clearInspector();
     const cr = $("cmdResult"); if (cr) cr.classList.add("hide");
@@ -2885,9 +3005,10 @@
     document.body.classList.add("has-bottom-nav");
     clearNode(nav);
     const unreadN = (state.notices || []).filter(n => !n.read).length;
+    const isCouponMember = !!(currentUser && (currentUser.is_coupon || currentUser.membership_type === "coupon"));
     const defs = [
       { id: "home", ico: "🏠", label: "내 홈" },
-      { id: "schedule", ico: "🗓", label: "시간표/보강" },
+      { id: "schedule", ico: "🗓", label: isCouponMember ? "시간표·예약" : "시간표/보강" },
       { id: "club", ico: "🎾", label: "클럽방" },
       { id: "notices", ico: "📣", label: "공지함", badge: unreadN }
     ];
@@ -2902,42 +3023,163 @@
     });
   }
 
+  /* ===== v8.4: 신규 회원 앱 이용 안내 (강조 규정 박스 + 4단계 카드) ===== */
+  function buildGuideNodes() {
+    const wrap = document.createDocumentFragment();
+    const rules = el("div", "guide-rules");
+    const h = el("h3", "", "⚠️ 꼭 지켜야 할 규정");
+    rules.appendChild(h);
+    const ul = el("ul");
+    HOME_RULES.forEach((txt, i) => {
+      const li = el("li");
+      li.appendChild(el("span", "gr-num", String(i + 1)));
+      const sp = document.createElement("span");
+      sp.innerHTML = txt;
+      li.appendChild(sp);
+      ul.appendChild(li);
+    });
+    rules.appendChild(ul);
+    rules.appendChild(el("div", "guide-note", "※ 규정집 확정 전 임시 안내입니다. 변경되면 앱 안내도 함께 업데이트돼요."));
+    wrap.appendChild(rules);
+    const steps = el("div", "guide-steps");
+    APP_GUIDE_STEPS.forEach(s => {
+      const d = el("div", "guide-step");
+      d.appendChild(el("div", "gs-ico", s.ico));
+      const b = el("div");
+      b.appendChild(el("div", "gs-title", s.title));
+      b.appendChild(el("div", "gs-desc", s.desc));
+      d.appendChild(b);
+      steps.appendChild(d);
+    });
+    wrap.appendChild(steps);
+    return wrap;
+  }
+  function renderHomeGuide() {
+    const host = $("homeGuide"); if (!host) return;
+    clearNode(host); host.appendChild(buildGuideNodes());
+  }
+  function openGuideModal() {
+    const body = $("guideModalBody"); if (!body) return;
+    clearNode(body); body.appendChild(buildGuideNodes());
+    $("modalGuide").classList.add("open");
+  }
+
+  function renderCouponBookingList(hc) {
+    const card = $("couponBookingsCard"), list = $("couponBookingList");
+    if (!card || !list) return;
+    if (!hc) { card.classList.add("hide"); clearNode(list); return; }
+    card.classList.remove("hide");
+    $("couponBookingsTag").textContent = "사용 " + hc.used + "/" + hc.total + "회 · 수정 " + hc.change_limit + "회 중 " + hc.change_remaining + "회 남음";
+    clearNode(list);
+    if (!hc.bookings || !hc.bookings.length) {
+      list.appendChild(el("div", "empty", "아직 신청한 쿠폰 수업이 없어요. 시간표에서 빈자리를 눌러 신청해 보세요."));
+      return;
+    }
+    hc.bookings.forEach(b => {
+      const row = el("div", "coupon-row" + (b.is_today ? " is-today" : ""));
+      const main = el("div", "cr-main");
+      main.appendChild(el("strong", "", b.date + " (" + b.day + ") " + b.time + (b.is_today ? " · 오늘" : (b.is_past ? " · 지난 수업" : " · D-" + b.days_until))));
+      main.appendChild(el("span", "", (b.coach_name || "") + " · 🎟️ 쿠폰 수업" + (b.note ? " · " + b.note : "")));
+      row.appendChild(main);
+      const right = el("div");
+      right.style.display = "flex"; right.style.gap = "6px"; right.style.alignItems = "center"; right.style.flexWrap = "wrap";
+      if (b.is_today) {
+        const badge = el("span", "same-day-badge", "🚫 당일 수정 불가");
+        badge.title = "수업 당일에는 일정을 수정할 수 없어요.";
+        right.appendChild(badge);
+      } else if (b.is_past) {
+        right.appendChild(el("span", "tag tag-gray", "지난 수업"));
+      } else if (hc.change_remaining <= 0) {
+        right.appendChild(el("span", "tag tag-danger", "수정 " + hc.change_limit + "회 모두 사용"));
+      } else if (!b.editable) {
+        right.appendChild(el("span", "same-day-badge", "🚫 당일 수정 불가"));
+      } else {
+        const btn = el("button", "btn btn-navy btn-sm", "일정 변경"); btn.type = "button";
+        btn.addEventListener("click", () => startCouponMove(b));
+        right.appendChild(btn);
+      }
+      row.appendChild(right);
+      list.appendChild(row);
+    });
+  }
+  function startCouponMove(b) {
+    couponMoveTarget = { bookingId: b.id, origDate: b.date, origTime: b.time, label: b.date + " (" + b.day + ") " + b.time };
+    activeTab = "schedule"; scheduleView = "week";
+    const u = (state.users || []).find(x => x.id === currentUser.id) || currentUser;
+    activeCoach = (u && u.coach_id === "coach_ha") ? "coach_ha" : (coachOfUser(u) || "coach_lee");
+    renderApp();
+    toast("🔄 바꿀 새 빈자리를 시간표에서 눌러 주세요.");
+  }
+
   function renderMemberHomeCards() {
     const host = $("memberHomeCards"); clearNode(host);
     const h = state.home || {};
     const u = (state.users || []).find(x => x.id === currentUser.id) || currentUser;
+    const hc = (h.coupon && h.coupon.membership_type === "coupon") ? h.coupon : null;
+    const isCoupon = !!hc;
     // 1) 다음 수업 일시
     const c1 = el("div", "home-card hc-primary");
     c1.appendChild(el("span", "hc-label", "다음 수업 일시"));
     const nl = h.next_lesson;
     if (nl) {
       c1.appendChild(el("span", "hc-main", nl.date + " (" + nl.day + ") " + nl.time));
-      c1.appendChild(el("span", "hc-sub", (nl.coach_name || "") + (nl.kind === "makeup" ? " · 보강 수업" : " · 정규 수업")));
+      c1.appendChild(el("span", "hc-sub", (nl.coach_name || "") + (nl.kind === "makeup" ? " · 보강 수업" : (nl.kind === "coupon" ? " · 🎟️ 쿠폰 수업" : " · 정규 수업"))));
     } else {
       c1.appendChild(el("span", "hc-main", "예정된 수업 없음"));
-      c1.appendChild(el("span", "hc-sub", u.is_paused ? "부상·휴회 중이에요" : (h.end_date || u.end_date ? "수강 종료일(" + (h.end_date || u.end_date) + ") 이후 예정된 수업이 없어요" : "고정 스케줄을 확인해 주세요")));
+      c1.appendChild(el("span", "hc-sub", u.is_paused ? "부상·휴회 중이에요" : (isCoupon ? "시간표 빈자리에서 원하는 날짜·시간을 신청해 보세요" : (h.end_date || u.end_date ? "수강 종료일(" + (h.end_date || u.end_date) + ") 이후 예정된 수업이 없어요" : "고정 스케줄을 확인해 주세요"))));
     }
     host.appendChild(c1);
-    // 2) 남은 회차 / 종료일 (D-Day)
     const dl = (h.days_left !== null && h.days_left !== undefined) ? h.days_left : u.days_left;
-    const c2 = el("div", "home-card" + (dl !== null && dl !== undefined && dl <= 7 ? " hc-alert" : (dl !== null && dl !== undefined && dl <= 14 ? " hc-warn" : "")));
-    c2.appendChild(el("span", "hc-label", "남은 회차 · 종료일"));
-    const tot = (h.total_sessions !== null && h.total_sessions !== undefined) ? h.total_sessions : u.total_sessions;
-    const sno = (h.session_no !== null && h.session_no !== undefined) ? h.session_no : null;
-    const rem = (h.remaining_sessions !== null && h.remaining_sessions !== undefined) ? h.remaining_sessions : u.remaining_sessions;
-    let main2;
-    if (tot !== null && tot !== undefined && sno !== null) main2 = tot + "회 중 " + sno + "회차";
-    else if (rem !== null && rem !== undefined) main2 = "잔여 " + rem + "회";
-    else if (tot !== null && tot !== undefined) main2 = "총 " + tot + "회";
-    else main2 = "회차 정보 없음";
-    c2.appendChild(el("span", "hc-main", main2));
-    let sub2 = "종료일 " + (h.end_date || u.end_date || "-");
-    if (u.is_paused) sub2 += " · " + (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회");
-    else if (dl !== null && dl !== undefined) sub2 += " · " + (dl > 0 ? ("D-" + dl) : (dl === 0 ? "D-0 마지막 수업날" : (dl >= -14 ? ("유예 D-" + (14 + dl)) : "기간 종료")));
-    if (rem !== null && rem !== undefined && main2 !== ("잔여 " + rem + "회")) sub2 += " · 잔여 " + rem + "회";
-    if (dl !== null && dl !== undefined && dl >= 0 && dl <= 7) sub2 += " · 재등록 알림 대상";
-    c2.appendChild(el("span", "hc-sub", sub2));
-    host.appendChild(c2);
+    if (isCoupon) {
+      // 2-쿠폰) 사용/잔여 횟수 · 4주 이용 기간
+      const cc = el("div", "home-card hc-coupon" + (dl !== null && dl !== undefined && dl <= 7 ? " hc-alert" : ""));
+      cc.appendChild(el("span", "hc-label", "🎟️ 쿠폰 사용 · 남은 횟수"));
+      cc.appendChild(el("span", "hc-main", "사용 " + hc.used + "/" + hc.total + "회 · 남은 " + hc.remaining + "회"));
+      let csub = "이용 기간 " + (hc.start_date || "-") + " ~ " + (hc.end_date || "-");
+      if (dl !== null && dl !== undefined) csub += dl > 0 ? " (D-" + dl + ")" : (dl === 0 ? " (D-0 오늘 종료!)" : " (기간 종료)");
+      if (u.is_paused) csub += " · " + (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회");
+      else if (dl !== null && dl !== undefined && dl >= 0 && dl <= 7) csub += " · 종료 알림 대상";
+      cc.appendChild(el("span", "hc-sub", csub));
+      const big = el("div", "coupon-big");
+      [["사용 / 전체", hc.used + " / " + hc.total + "회"], ["남은 횟수", hc.remaining + "회"]].forEach(([k, v]) => {
+        const b = el("div", "cb-cell");
+        b.appendChild(el("span", "", k)); b.appendChild(el("strong", "", v)); big.appendChild(b);
+      });
+      cc.appendChild(big);
+      host.appendChild(cc);
+      // 3-쿠폰) 남은 수정 횟수 (수정 5회 중 4회 남음)
+      const cm = el("div", "home-card" + (hc.change_remaining === 0 ? " hc-warn" : ""));
+      cm.appendChild(el("span", "hc-label", "수정 가능 횟수"));
+      cm.appendChild(el("span", "hc-main", "수정 " + hc.change_limit + "회 중 " + hc.change_remaining + "회 남음"));
+      cm.appendChild(el("span", "hc-sub", (hc.changes_used ? ("사용 " + hc.changes_used + "회 · ") : "") + "수업 당일에는 수정할 수 없어요 · 바꾸려면 아래 '내 쿠폰 수업'에서 [일정 변경]을 누르세요"));
+      host.appendChild(cm);
+      const goBtn = el("button", "home-card tap hc-coupon"); goBtn.type = "button";
+      goBtn.appendChild(el("span", "hc-label", "쿠폰 수업 신청"));
+      goBtn.appendChild(el("span", "hc-main", "시간표 빈자리에서 신청하기 →"));
+      goBtn.appendChild(el("span", "hc-sub", "빈 칸을 톡 누르면 신청 창이 열려요 (공휴일·점심·운영시간 외는 자동으로 막혀요)"));
+      goBtn.addEventListener("click", () => { activeTab = "schedule"; scheduleView = "week"; renderApp(); });
+      host.appendChild(goBtn);
+    } else {
+      // 2) 남은 회차 / 종료일 (D-Day)
+      const c2 = el("div", "home-card" + (dl !== null && dl !== undefined && dl <= 7 ? " hc-alert" : (dl !== null && dl !== undefined && dl <= 14 ? " hc-warn" : "")));
+      c2.appendChild(el("span", "hc-label", "남은 회차 · 종료일"));
+      const tot = (h.total_sessions !== null && h.total_sessions !== undefined) ? h.total_sessions : u.total_sessions;
+      const sno = (h.session_no !== null && h.session_no !== undefined) ? h.session_no : null;
+      const rem = (h.remaining_sessions !== null && h.remaining_sessions !== undefined) ? h.remaining_sessions : u.remaining_sessions;
+      let main2;
+      if (tot !== null && tot !== undefined && sno !== null) main2 = tot + "회 중 " + sno + "회차";
+      else if (rem !== null && rem !== undefined) main2 = "잔여 " + rem + "회";
+      else if (tot !== null && tot !== undefined) main2 = "총 " + tot + "회";
+      else main2 = "회차 정보 없음";
+      c2.appendChild(el("span", "hc-main", main2));
+      let sub2 = "종료일 " + (h.end_date || u.end_date || "-");
+      if (u.is_paused) sub2 += " · " + (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회");
+      else if (dl !== null && dl !== undefined) sub2 += " · " + (dl > 0 ? ("D-" + dl) : (dl === 0 ? "D-0 마지막 수업날" : (dl >= -14 ? ("유예 D-" + (14 + dl)) : "기간 종료")));
+      if (rem !== null && rem !== undefined && main2 !== ("잔여 " + rem + "회")) sub2 += " · 잔여 " + rem + "회";
+      if (dl !== null && dl !== undefined && dl >= 0 && dl <= 7) sub2 += " · 재등록 알림 대상";
+      c2.appendChild(el("span", "hc-sub", sub2));
+      host.appendChild(c2);
+    }
     // 3) 안 읽은 공지 (N건) — 탭하면 공지함으로
     const unread = Number((h.unread_notices !== null && h.unread_notices !== undefined) ? h.unread_notices : (state.notices || []).filter(n => !n.read).length) || 0;
     const c3 = el("button", "home-card tap " + (unread > 0 ? "hc-unread" : "hc-zero"));
@@ -2947,6 +3189,8 @@
     c3.appendChild(el("span", "hc-sub", unread > 0 ? "눌러서 공지함에서 확인하고 [확인했어요] 누르기 →" : "새 공지가 오면 여기에 표시돼요"));
     c3.addEventListener("click", () => { activeTab = "notices"; renderApp(); });
     host.appendChild(c3);
+    // 4) 쿠폰 수업 예약 목록 (쿠폰제 회원만)
+    renderCouponBookingList(hc);
   }
 
   /* ===== v8: 타겟 공지 (관리자 발송 + 확인 현황 / 회원 공지함 + [확인했어요]) ===== */
@@ -3028,11 +3272,15 @@
     return isPair ? "regular" : "family";
   }
 
+  function isCouponMemberNow() {
+    return !!(isMemberUser() && currentUser && (currentUser.is_coupon || currentUser.membership_type === "coupon"));
+  }
+
   function isInspectableItem(item) {
     if (!item || item.redacted) return false;
     if (item.kind === "family" && item.capacity) return true;
     if (!item.info) return false;
-    return item.kind === "regular" || item.kind === "group" || item.kind === "makeup" || item.kind === "cancel_once";
+    return item.kind === "regular" || item.kind === "group" || item.kind === "makeup" || item.kind === "cancel_once" || item.kind === "coupon";
   }
 
   /* =====================================================================
@@ -3313,6 +3561,20 @@
       const famCap = isFam ? ((items.find(x => x.capacity) || {}).capacity || null) : null;
       if (isSuperAdmin()) { openMakeupModal(col.date_iso, col.day_name, t, ""); return; }
       if (isMemberUser()) {
+        /* v8.4: 쿠폰제 회원 — 빈자리 탭 → 쿠폰 수업 신청 / 일정 변경 대기 중이면 변경 확인 */
+        if (isCouponMemberNow()) {
+          if (couponMoveTarget) {
+            if (isFam || activeItems.length) { toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 주세요."); return; }
+            if (cell.slot_status === "unknown") { toast("아직 확인되지 않은 시간대예요. 다른 빈자리를 선택해 주세요."); return; }
+            openCouponModal("move", col.date_iso, col.day_name, t, couponMoveTarget);
+            return;
+          }
+          if (isFam) { toast("부모+아이 클래스 시간은 쿠폰제 수업으로 신청할 수 없어요."); return; }
+          if (cell.slot_status === "unknown" && !activeItems.length) { toast("아직 확인되지 않은 시간대예요. 다른 빈자리를 선택해 주세요."); return; }
+          if (!activeItems.length) { openCouponModal("book", col.date_iso, col.day_name, t, null); return; }
+          toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 쿠폰 수업을 신청해 주세요.");
+          return;
+        }
         if (isFam) {
           if (famCap && famCap.remaining_seats > 0) { openMakeupModal(col.date_iso, col.day_name, t, currentUser.name); return; }
           toast(famCap ? famCap.label : "마감된 시간이에요.");
@@ -3521,6 +3783,7 @@
     const box = $("slotInspector");
     if (!box) return;
     const item = inspectorItem, col = inspectorCol, time = inspectorTime;
+    if (item && item.kind === "coupon" && col) { renderCouponInspector(item, col, time); return; }
     if (item && !item.info && item.capacity && col) { renderFamilyInspector(item, col, time); return; }
     if (!item || !item.info || !col) { clearInspector(); return; }
     const info = item.info;
@@ -3660,6 +3923,80 @@
     $("modalExtend").classList.add("open");
   }
 
+  function renderCouponInspector(item, col, time) {
+    const box = $("slotInspector"); clearNode(box); box.classList.remove("empty");
+    const info = item.info || {};
+    const admin = isAdminUser(); const self = !!(currentUser && info.user_id === currentUser.id);
+    const head = el("div", "insp-head");
+    const title = el("div", "insp-title");
+    title.appendChild(document.createTextNode(info.display_name || item.label));
+    title.appendChild(el("small", "", col.day_name + " " + col.short_date + " " + time + " · 🎟️ 쿠폰 수업"));
+    head.appendChild(title);
+    head.appendChild(el("span", "tag tag-coupon", "🎟️ 쿠폰"));
+    box.appendChild(head);
+    const hc = (self && state.home && state.home.coupon) ? state.home.coupon : null;
+    const booking = hc ? (hc.bookings || []).find(b => b.id === info.coupon_booking_id || (b.date === col.date_iso && b.time === time)) : null;
+    const grid = el("div", "insp-grid");
+    function addCell(label, main, sub) {
+      const c = el("div", "insp-cell"); c.appendChild(el("span", "", label));
+      const st = el("strong", "", main); if (sub) st.appendChild(el("em", "", " · " + sub));
+      c.appendChild(st); grid.appendChild(c);
+    }
+    if (admin || self) {
+      const dl = info.days_left;
+      addCell("이용 기간", (info.start_date || "-") + " ~ " + (info.end_date || "-"), (dl !== null && dl !== undefined) ? (dl >= 0 ? "D-" + dl : "기간 종료") : "");
+      addCell("쿠폰 사용", (info.coupon_used != null ? info.coupon_used : "-") + "/" + (info.coupon_total != null ? info.coupon_total : "-") + "회", (info.coupon_remaining != null ? "남은 " + info.coupon_remaining + "회" : ""));
+      addCell("수정 가능", "수정 " + (info.coupon_change_limit != null ? info.coupon_change_limit : 5) + "회 중 " + (info.coupon_change_remaining != null ? info.coupon_change_remaining : "-") + "회 남음", "수업 당일 수정 불가");
+    } else {
+      addCell("이용 기간", "관리자·본인만 확인");
+      addCell("쿠폰 사용", "관리자·본인만 확인");
+    }
+    box.appendChild(grid);
+    if (self && !admin) {
+      box.appendChild(el("div", "insp-note", "🎟️ 쿠폰제 수업이에요. 4주 이용 기간 안에서 신청·변경할 수 있고, 수업 당일에는 일정을 바꿀 수 없어요."));
+      const actions = el("div", "insp-actions");
+      if (booking && booking.is_today) {
+        actions.appendChild(el("span", "same-day-badge", "🚫 당일 수정 불가"));
+      } else if (booking && booking.editable && hc && hc.change_remaining > 0) {
+        const b = el("button", "btn btn-navy btn-sm", "일정 변경"); b.type = "button";
+        b.addEventListener("click", () => startCouponMove(booking));
+        actions.appendChild(b);
+      } else if (booking && hc && hc.change_remaining <= 0) {
+        actions.appendChild(el("span", "tag tag-danger", "수정 " + hc.change_limit + "회 모두 사용"));
+      }
+      if (actions.childNodes.length) box.appendChild(actions);
+    }
+  }
+
+  function openCouponModal(mode, dateIso, dayName, time, move) {
+    if (!isCouponMemberNow()) { toast(SUPER_ONLY_ERROR); return; }
+    const hc = (state.home && state.home.coupon) || null;
+    if (!hc) { toast("쿠폰 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+    const coachName = activeCoach === "coach_ha" ? "하헌범 코치" : "이광성 코치";
+    couponModalTarget = (mode === "move" && move)
+      ? { mode: "move", date: dateIso, time: time, day: dayName, bookingId: move.bookingId, origDate: move.origDate, origTime: move.origTime, label: move.label }
+      : { mode: "book", date: dateIso, time: time, day: dayName };
+    showErr("cpErr", "");
+    $("couponReason").value = "";
+    if (mode === "move") {
+      $("couponModalTitle").textContent = "🔄 쿠폰 수업 일정 변경";
+      $("couponModalInfo").textContent = move.label + "  →  " + dateIso + " (" + dayName + ") " + time + " · " + coachName;
+      $("couponModalNote").textContent = "바꾸면 원래 시간(" + move.label + ")은 즉시 비워지고 수정 횟수가 1회 차감돼요. 남은 수정 " + hc.change_remaining + "회 · 수업 당일에는 변경할 수 없어요.";
+      $("couponSaveBtn").textContent = "이 시간으로 변경하기";
+    } else {
+      $("couponModalTitle").textContent = "🎟️ 쿠폰 수업 신청";
+      $("couponModalInfo").textContent = dateIso + " (" + dayName + ") " + time + " · " + coachName + ((currentUser && currentUser.name) ? " · " + currentUser.name : "");
+      $("couponModalNote").textContent = "이용 기간 " + (hc.start_date || "-") + " ~ " + (hc.end_date || "-") + " 안에서 신청할 수 있어요. 사용 " + hc.used + "/" + hc.total + "회 · 남은 " + hc.remaining + "회 · 수정은 최대 " + hc.change_limit + "회(남은 " + hc.change_remaining + "회), 수업 당일에는 변경할 수 없어요.";
+      $("couponSaveBtn").textContent = "이 시간으로 신청하기";
+    }
+    const today = todayISO();
+    if (dateIso < today) showErr("cpErr", "지난 날짜에는 신청할 수 없어요.");
+    else if (dateIso < hc.start_date || dateIso > hc.end_date) showErr("cpErr", "쿠폰 이용 기간(" + hc.start_date + " ~ " + hc.end_date + ") 밖이에요.");
+    else if (mode !== "move" && hc.remaining <= 0) showErr("cpErr", "쿠폰 횟수(" + hc.total + "회)를 모두 사용했어요.");
+    else if (mode === "move" && hc.change_remaining <= 0) showErr("cpErr", "수정 가능 횟수(" + hc.change_limit + "회)를 모두 사용했어요.");
+    $("modalCoupon").classList.add("open");
+  }
+
   function renderSchedule() {
     const mem = isMemberUser();
     $("coachTabs").classList.toggle("hide", mem);
@@ -3677,11 +4014,23 @@
       note.textContent = "하헌범 코치 시간표 · 오전 06:40부터 모든 시간대 표시 (등록된 수업이 없는 칸은 빈 칸)";
     } else note.classList.add("hide");
     const lock = $("scheduleLockNote");
+    const mvBar = $("couponMoveBar");
+    if (mvBar) {
+      if (couponMoveTarget && isCouponMemberNow()) {
+        mvBar.classList.remove("hide"); clearNode(mvBar);
+        mvBar.appendChild(el("span", "", "🔄 일정 변경 중: " + couponMoveTarget.label + " → 시간표에서 새 빈자리를 탭하세요"));
+        const cb = el("button", "btn btn-soft btn-sm", "변경 취소"); cb.type = "button";
+        cb.addEventListener("click", () => { couponMoveTarget = null; renderSchedule(); });
+        mvBar.appendChild(cb);
+      } else { mvBar.classList.add("hide"); clearNode(mvBar); }
+    }
     if (!isSuperAdmin()) {
       lock.classList.remove("hide");
       lock.textContent = (currentUser && currentUser.role === "admin")
         ? "클럽방 전용 권한 — 시간표 조회만 가능해요. 스케줄·보강·결제·연장은 이광성·하헌범 관리자만 수정할 수 있어요."
-        : "내 수업은 자세히, 다른 회원 수업은 '수업 있음(예약됨)'으로 가려져요. 빈 칸(또는 부모+아이 잔여 자리)을 눌러 보강을 신청할 수 있어요 · 오늘 기준 2주(14일) 이내.";
+        : (isCouponMemberNow()
+          ? "🎟️ 쿠폰제 회원: 4주 이용 기간 안의 빈 칸을 눌러 수업을 신청하세요. 최대 5회까지 일정 변경 가능 · 수업 당일 수정 불가 · 다른 회원 수업은 '수업 있음(예약됨)'으로 가려져요."
+          : "내 수업은 자세히, 다른 회원 수업은 '수업 있음(예약됨)'으로 가려져요. 빈 칸(또는 부모+아이 잔여 자리)을 눌러 보강을 신청할 수 있어요 · 오늘 기준 2주(14일) 이내.");
     } else lock.classList.add("hide");
     $("cmdBar").classList.toggle("hide", !isSuperAdmin() || isMonth);
     if (isMonth) { renderCalendar(); loadCalendar(); return; }
@@ -3769,13 +4118,21 @@
     dday.appendChild(el("span", "", u.is_expired ? "자동 탈퇴" : "남은 기간"));
     head.appendChild(left); head.appendChild(dday); host.appendChild(head);
     const grid = el("div", "pass-grid");
-    [
+    const hc = (state.home && state.home.coupon && state.home.coupon.membership_type === "coupon") ? state.home.coupon : null;
+    const passRows = hc ? [
+      ["이용 기간 (4주 28일)", (hc.start_date || "-") + " ~ " + (hc.end_date || "-")],
+      ["🎟️ 쿠폰 사용 / 잔여", "사용 " + hc.used + "/" + hc.total + "회 · 남은 " + hc.remaining + "회"],
+      ["수정 가능 횟수", "수정 " + hc.change_limit + "회 중 " + hc.change_remaining + "회 남음" + (hc.changes_used ? " (사용 " + hc.changes_used + "회)" : "")],
+      ["담당 코치", u.coach || "이광성 코치"],
+      ["클럽방 자격", u.is_expired ? "이용 기간 종료" : (u.club_room_label || "미배정")]
+    ] : [
       ["이용 기간", (u.start_date || "-") + " ~ " + (u.end_date || "-")],
       ["결제일 · 연장 여부", (u.payment_date || "-") + (u.payment_method ? " (" + u.payment_method + ")" : "") + " · " + (u.renewal_label || "-")],
       ["클럽방 자격", u.is_expired ? "수업 종료로 자동 탈퇴됨" : (u.club_room_label || "미배정")],
       ["고정 스케줄", u.fixed_slot || "미정"],
       ["남은 보강 / 담당", (u.makeup_left != null ? u.makeup_left : 0) + "회 · " + (u.coach || "이광성 코치")]
-    ].concat(u.carryover_sessions != null ? [["잔여 회차", (u.remaining_sessions != null ? u.remaining_sessions : "-") + "회 / 이월 " + u.carryover_sessions + "회"]] : []).forEach(([k, v]) => { const c = el("div", "pass-cell"); c.appendChild(el("span", "", k)); c.appendChild(el("strong", "", v)); grid.appendChild(c); });
+    ];
+    passRows.concat(u.carryover_sessions != null ? [["잔여 회차", (u.remaining_sessions != null ? u.remaining_sessions : "-") + "회 / 이월 " + u.carryover_sessions + "회"]] : []).forEach(([k, v]) => { const c = el("div", "pass-cell"); c.appendChild(el("span", "", k)); c.appendChild(el("strong", "", v)); grid.appendChild(c); });
     host.appendChild(grid);
 
     const myChg = $("myChanges"); clearNode(myChg);
@@ -3799,8 +4156,11 @@
       rList.forEach(a => {
         const r = el("div", "slot-item");
         const left = el("div", "slot-main");
-        left.appendChild(el("strong", "", a.name + " · " + a.stage_label));
-        left.appendChild(el("span", "", a.class_name + " · 종료 " + a.end_date + " · " + fmtWon(a.monthly_price)));
+        const nm = el("strong");
+        if (a.is_coupon) nm.appendChild(el("span", "tag tag-coupon", "🎟️ 쿠폰"));
+        nm.appendChild(document.createTextNode((a.is_coupon ? " " : "") + a.name + " · " + a.stage_label));
+        left.appendChild(nm);
+        left.appendChild(el("span", "", a.class_name + " · 종료 " + a.end_date + " · " + (a.is_coupon ? ("쿠폰 남은 " + (a.coupon_remaining != null ? a.coupon_remaining : 0) + "회") : fmtWon(a.monthly_price))));
         r.appendChild(left);
         r.appendChild(el("span", a.stage === "d0" ? "tag tag-danger" : "tag tag-warn", a.stage === "d0" ? "마지막 날" : ("D-" + a.days_left)));
         rBox.appendChild(r);
@@ -3937,18 +4297,83 @@
       const head = el("div", "m-head");
       head.appendChild(el("strong", "", u.name + " (뒷자리 " + u.phone_last4 + ")"));
       const headTags = el("div", "insp-badges");
+      if (u.is_coupon) headTags.appendChild(el("span", "tag tag-coupon", "🎟️ 쿠폰"));
       if (u.renewal_status) headTags.appendChild(el("span", renewalTagClass(u.renewal_status), u.renewal_label || ""));
       headTags.appendChild(el("span", u.is_paused ? "tag tag-warn" : (u.is_expired ? "tag tag-danger" : (u.is_grace ? "tag tag-warn" : (u.days_left <= 7 ? "tag tag-warn" : "tag tag-ok"))), u.is_paused ? (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회") : (u.is_expired ? "종료·자동탈퇴" : (u.is_grace ? ("유예 D-" + u.grace_days_left) : ("D-" + u.days_left)))));
       head.appendChild(headTags);
       row.appendChild(head);
+      if (u.is_coupon) row.appendChild(el("div", "m-info", "🎟️ 쿠폰제 · 사용 " + (u.coupon_used || 0) + "/" + (u.coupon_total || 0) + "회 · 남은 수정 " + (u.coupon_change_remaining != null ? u.coupon_change_remaining : 0) + "/" + (u.coupon_change_limit != null ? u.coupon_change_limit : 5) + "회 · " + (u.coach || "-")));
       row.appendChild(el("div", "m-info", (u.class_name || "-") + " · 클럽: " + (u.is_expired ? "자동 탈퇴됨(" + u.club_room_label + ")" : u.club_room_label)));
       row.appendChild(el("div", "m-info", "결제일: " + (u.payment_date || "미등록") + (u.payment_method ? " (" + u.payment_method + ")" : "") + " · 기간: " + (u.start_date || "-") + " ~ " + (u.end_date || "-") + (u.carryover_sessions != null ? " · 잔여 " + (u.remaining_sessions != null ? u.remaining_sessions : "-") + "회/이월 " + u.carryover_sessions + "회" : " · 총 " + (u.total_sessions != null ? u.total_sessions : "-") + "회")));
       row.appendChild(el("div", "m-info", "연장 여부: " + (u.renewal_label || "-") + " · " + (u.coach || "-") + (u.dec_attended != null ? " · 12월 진행 " + u.dec_attended + "회" : "")));
       const b = el("button", "btn btn-soft btn-sm", "정보·결제일·기간 수정"); b.type = "button"; b.style.alignSelf = "flex-start";
       b.addEventListener("click", () => openMemberModal(u));
-      row.appendChild(b); host.appendChild(row);
+      row.appendChild(b);
+      if (isSuperAdmin()) {
+        const cb = el("button", "btn btn-navy btn-sm", "🎟️ 쿠폰 설정"); cb.type = "button"; cb.style.alignSelf = "flex-start";
+        cb.addEventListener("click", () => { couponAdminPrefill = u.id; activeTab = "members"; renderApp(); window.scrollTo(0, 0); });
+        row.appendChild(cb);
+      }
+      host.appendChild(row);
     });
     renderPriceRef($("priceRefList"));
+  }
+
+  /* ===== v8.4: 관리자 — 쿠폰제 회원 등록·설정 패널 ===== */
+  function couponAdminPreview() {
+    const pv = $("cpPreview"); if (!pv) return;
+    const t = $("cpTarget").value;
+    pv.textContent = (t === "__new__" ? "신규 쿠폰제 회원 등록" : "기존 회원을 쿠폰제로 전환") + " · 4주 이용 기간 " + ($("cpStart").value || "-") + " ~ " + ($("cpEnd").value || "-") + " · 쿠폰 " + ($("cpTotal").value || "4") + "회 · 수정 " + ($("cpLimit").value || "5") + "회";
+  }
+  function syncCouponAdminFields() {
+    const isNew = $("cpTarget").value === "__new__";
+    $("cpNameWrap").classList.toggle("hide", !isNew);
+    $("cpPhoneWrap").classList.toggle("hide", !isNew);
+    couponAdminPreview();
+  }
+  function applyCouponTarget() {
+    const id = $("cpTarget").value;
+    if (id === "__new__") {
+      $("cpName").value = ""; $("cpPhone").value = "";
+      $("cpStart").value = todayISO(); $("cpEnd").value = addDaysISO(todayISO(), 27);
+      $("cpTotal").value = "4"; $("cpLimit").value = "5"; $("cpCoach").value = "coach_lee"; $("cpPause").value = "active";
+    } else {
+      const u = (state.users || []).find(x => x.id === id);
+      if (u) {
+        $("cpName").value = u.name || ""; $("cpPhone").value = u.phone_last4 || "";
+        $("cpStart").value = (u.is_coupon && u.start_date) ? u.start_date : todayISO();
+        $("cpEnd").value = (u.is_coupon && u.end_date) ? u.end_date : addDaysISO($("cpStart").value, 27);
+        $("cpTotal").value = String(u.is_coupon && u.coupon_total ? u.coupon_total : 4);
+        $("cpLimit").value = String(u.is_coupon && u.coupon_change_limit != null ? u.coupon_change_limit : 5);
+        $("cpCoach").value = (u.coach_id === "coach_ha" || String(u.coach || "").indexOf("하헌범") !== -1) ? "coach_ha" : "coach_lee";
+        $("cpPause").value = u.pause_status || "active";
+      }
+    }
+    syncCouponAdminFields();
+  }
+  function renderCouponAdminCard() {
+    const card = $("couponAdminCard"); if (!card) return;
+    if (!isSuperAdmin()) { card.classList.add("hide"); return; }
+    card.classList.remove("hide");
+    const sel = $("cpTarget"); const prev = sel.value;
+    clearNode(sel);
+    const oNew = el("option", "", "＋ 신규 쿠폰제 회원으로 등록"); oNew.value = "__new__"; sel.appendChild(oNew);
+    (state.users || []).filter(u => u.role === "member").forEach(u => {
+      const label = u.name + ((u.is_coupon) ? (" (🎟️ 쿠폰 " + (u.coupon_used || 0) + "/" + (u.coupon_total || 0) + "회)") : " · 일반") + " — " + (u.coach || "이광성 코치");
+      const o = el("option", "", label); o.value = u.id; sel.appendChild(o);
+    });
+    let choose = prev || "__new__";
+    if (couponAdminPrefill) { choose = couponAdminPrefill; couponAdminPrefill = null; }
+    if (Array.prototype.some.call(sel.options, o => o.value === choose)) sel.value = choose; else sel.value = "__new__";
+    if (!$("cpStart").value) $("cpStart").value = todayISO();
+    if (!$("cpEnd").value) $("cpEnd").value = addDaysISO($("cpStart").value, 27);
+    applyCouponTarget();
+  }
+  function openCouponAdminFor(userId) {
+    couponAdminPrefill = userId || null;
+    activeTab = "members";
+    renderApp();
+    try { const c = $("couponAdminCard"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); } catch (e) { /* ignore */ }
   }
 
   function renderPriceRef(target) {
@@ -4015,6 +4440,7 @@
   function consoleFilterDefs() {
     return [
       { id: "all", label: "전체", test: () => true },
+      { id: "coupon", label: "🎟️ 쿠폰제", test: u => !!u.is_coupon },
       { id: "extended", label: "연장 완료", test: u => u.renewal_status === "extended" },
       { id: "pending", label: "연장 대기", test: u => u.renewal_status === "pending" },
       { id: "unpaid", label: "미결제·미납", test: u => u.renewal_status === "unpaid" },
@@ -4052,12 +4478,16 @@
       const head = el("div", "m-head");
       head.appendChild(el("strong", "", u.name));
       const tags = el("div", "insp-badges");
+      if (u.is_coupon) tags.appendChild(el("span", "tag tag-coupon", "🎟️ 쿠폰"));
       if (u.payment_method) tags.appendChild(el("span", "tag tag-gray", u.payment_method));
       if (u.renewal_status) tags.appendChild(el("span", renewalTagClass(u.renewal_status), u.renewal_label || ""));
       if (u.is_paused) tags.appendChild(el("span", "tag tag-warn", u.pause_status === "injury" ? "부상 휴회" : "일반 휴회"));
       else if (u.days_left !== null && u.days_left !== undefined) tags.appendChild(el("span", u.days_left <= 7 ? "tag tag-danger" : "tag tag-ok", u.days_left < 0 ? (u.is_grace ? "유예 D-" + u.grace_days_left : "기간 종료") : "D-" + u.days_left));
       head.appendChild(tags);
       row.appendChild(head);
+      if (u.is_coupon) {
+        row.appendChild(el("div", "m-info", "🎟️ 쿠폰 사용 " + (u.coupon_used || 0) + "/" + (u.coupon_total || 0) + "회 · 남은 " + (u.coupon_remaining != null ? u.coupon_remaining : 0) + "회 · 수정 " + (u.coupon_change_limit != null ? u.coupon_change_limit : 5) + "회 중 " + (u.coupon_change_remaining != null ? u.coupon_change_remaining : 0) + "회 남음 · " + (u.start_date || "-") + " ~ " + (u.end_date || "-")));
+      }
       let info = (u.class_name || "-") + " · 결제일 " + (u.payment_date || "미등록") + (u.payment_method ? " (" + u.payment_method + ")" : "") + (u.payment_amount ? " · 결제 " + fmtWon(u.payment_amount) : "") + " · " + (u.start_date || "-") + " ~ " + (u.end_date || "-");
       if (u.carryover_sessions != null) info += " · 잔여 " + (u.remaining_sessions != null ? u.remaining_sessions : "-") + "회/이월 " + u.carryover_sessions + "회 · 12월 " + (u.dec_attended != null ? u.dec_attended : 0) + "회";
       else info += " · 총 " + (u.total_sessions != null ? u.total_sessions : "-") + "회";
@@ -4092,6 +4522,9 @@
         const editBtn = el("button", "btn btn-soft btn-sm", "정보·결제일 수정"); editBtn.type = "button";
         editBtn.addEventListener("click", () => openMemberModal(u));
         acts.appendChild(editBtn);
+        const cpBtn = el("button", "btn btn-navy btn-sm", "🎟️ 쿠폰 설정"); cpBtn.type = "button";
+        cpBtn.addEventListener("click", () => openCouponAdminFor(u.id));
+        acts.appendChild(cpBtn);
         row.appendChild(acts);
       }
       list.appendChild(row);
@@ -4099,7 +4532,8 @@
   }
 
   function buildMemberSummary(users) {
-    const members = (users || []).filter(u => u.role === "member");
+    /* v8.4: 실회원 현황은 일반(regular) 회원 기준 유지 — 쿠폰제 회원은 별도 */
+    const members = (users || []).filter(u => u.role === "member" && !u.is_coupon);
     const byCoach = { coach_lee: 0, coach_ha: 0 };
     const st = { active: [], closing: [], paused: [], unpaid: [], expired: [] };
     members.forEach(u => {
@@ -4222,10 +4656,12 @@
     renderScheduleMismatch();
     if (superAdmin) loadScheduleMismatch();
     const members = (state.users || []).filter(u => u.role === "member");
+    const regularMembers = members.filter(u => !u.is_coupon);
+    const couponCount = members.filter(u => !!u.is_coupon).length;
     const counts = { extended: 0, pending: 0, unpaid: 0 };
-    members.forEach(u => { if (counts[u.renewal_status] !== undefined) counts[u.renewal_status]++; });
+    regularMembers.forEach(u => { if (counts[u.renewal_status] !== undefined) counts[u.renewal_status]++; });
     const alerts = state.renewal_alerts || [];
-    $("consolePaySummary").textContent = "연장 완료 " + counts.extended + " · 연장 대기 " + counts.pending + " · 미결제 " + counts.unpaid + " · 알림 " + alerts.length + "명";
+    $("consolePaySummary").textContent = "연장 완료 " + counts.extended + " · 연장 대기 " + counts.pending + " · 미결제 " + counts.unpaid + " · 알림 " + alerts.length + "명" + (couponCount ? (" · 🎟️ 쿠폰 " + couponCount + "명") : "");
     const payNote = $("consolePayNote");
     if (!superAdmin) { payNote.classList.remove("hide"); payNote.textContent = "클럽방 전용 권한 — 결제일·연장 여부·회원 정보는 이광성·하헌범 관리자만 수정할 수 있어요. (지금은 조회만 가능)"; }
     else payNote.classList.add("hide");
@@ -4237,8 +4673,11 @@
     alerts.forEach(a => {
       const r = el("div", "slot-item");
       const left = el("div", "slot-main");
-      left.appendChild(el("strong", "", "D-7 · D-0 알림 · " + a.name));
-      left.appendChild(el("span", "", a.class_name + " · 종료 " + a.end_date + " · " + fmtWon(a.monthly_price)));
+      const strong = el("strong");
+      if (a.is_coupon) strong.appendChild(el("span", "tag tag-coupon", "🎟️ 쿠폰"));
+      strong.appendChild(document.createTextNode((a.is_coupon ? " " : "") + "D-7 · D-0 알림 · " + a.name));
+      left.appendChild(strong);
+      left.appendChild(el("span", "", a.class_name + " · 종료 " + a.end_date + " · " + (a.is_coupon ? ("쿠폰 남은 " + (a.coupon_remaining != null ? a.coupon_remaining : 0) + "회") : fmtWon(a.monthly_price))));
       r.appendChild(left);
       r.appendChild(el("span", a.stage === "d0" ? "tag tag-danger" : "tag tag-warn", a.stage === "d0" ? "마지막 날" : ("D-" + a.days_left)));
       alertList.appendChild(r);
@@ -4418,12 +4857,12 @@
     renderAdminSwitch();
     renderTabs();
     ["panelMemberHome", "panelAdminConsole", "panelSchedule", "panelAdminAlerts", "panelClub", "panelAdminMembers", "panelSettlement", "panelNotices"].forEach(id => $(id).classList.add("hide"));
-    if (activeTab === "home") { $("panelMemberHome").classList.remove("hide"); renderMemberHomeCards(); renderMemberPass(); }
+    if (activeTab === "home") { $("panelMemberHome").classList.remove("hide"); renderHomeGuide(); renderMemberHomeCards(); renderMemberPass(); }
     else if (activeTab === "admin") { $("panelAdminConsole").classList.remove("hide"); renderAdminConsole(); }
     else if (activeTab === "schedule") { $("panelSchedule").classList.remove("hide"); renderSchedule(); }
     else if (activeTab === "alerts") { $("panelAdminAlerts").classList.remove("hide"); renderAdminAlerts(); }
     else if (activeTab === "club") { $("panelClub").classList.remove("hide"); renderClub(); }
-    else if (activeTab === "members") { $("panelAdminMembers").classList.remove("hide"); $("memberCard").classList.remove("hide"); renderAdminMembers(); }
+    else if (activeTab === "members") { $("panelAdminMembers").classList.remove("hide"); $("memberCard").classList.remove("hide"); renderCouponAdminCard(); renderAdminMembers(); }
     else if (activeTab === "price") { $("panelAdminMembers").classList.remove("hide"); $("memberCard").classList.add("hide"); renderPriceRef($("priceRefList")); }
     else if (activeTab === "notices") { $("panelNotices").classList.remove("hide"); renderNotices(); }
     else if (activeTab === "settlement" && isSuperAdmin()) { $("panelSettlement").classList.remove("hide"); renderSettlement(); loadSettlement(); }
@@ -4521,6 +4960,57 @@
       }
       applySnapshot(res.data); $("modalMakeup").classList.remove("open"); renderApp(); toast(res.message);
     } catch (e) { showErr("mkErr", e.message); }
+  });
+
+  /* ===== v8.4: 안내 모달 · 쿠폰 수업 신청/변경 · 쿠폰제 관리자 패널 ===== */
+  if ($("openGuideBtn")) $("openGuideBtn").addEventListener("click", openGuideModal);
+  if ($("openGuideLoginBtn")) $("openGuideLoginBtn").addEventListener("click", openGuideModal);
+  if ($("couponSaveBtn")) $("couponSaveBtn").addEventListener("click", async () => {
+    if (!couponModalTarget) return;
+    showErr("cpErr", "");
+    const t = couponModalTarget;
+    const btn = $("couponSaveBtn"); btn.disabled = true;
+    try {
+      let res;
+      if (t.mode === "move") {
+        res = await api("api/coupon/reschedule", "POST", { booking_id: t.bookingId, new_date: t.date, new_time: t.time, coach_id: activeCoach, reason: $("couponReason").value.trim(), week: currentWeek });
+        couponMoveTarget = null;
+      } else {
+        res = await api("api/coupon/book", "POST", { target_date: t.date, target_time: t.time, coach_id: activeCoach, reason: $("couponReason").value.trim(), week: currentWeek });
+      }
+      applySnapshot(res.data);
+      $("modalCoupon").classList.remove("open");
+      couponModalTarget = null;
+      renderApp();
+      toast(res.message);
+    } catch (e) { showErr("cpErr", e.message); }
+    finally { btn.disabled = false; }
+  });
+  if ($("cpTarget")) $("cpTarget").addEventListener("change", applyCouponTarget);
+  if ($("cpStart")) $("cpStart").addEventListener("change", () => {
+    const s = $("cpStart").value;
+    if (s && (!parseISO($("cpEnd").value) || $("cpEnd").value < s)) $("cpEnd").value = addDaysISO(s, 27);
+    couponAdminPreview();
+  });
+  ["cpEnd", "cpTotal", "cpLimit"].forEach(id => { if ($(id)) $(id).addEventListener("input", couponAdminPreview); });
+  if ($("cpSaveBtn")) $("cpSaveBtn").addEventListener("click", async () => {
+    showErr("couponAdminErr", "");
+    const target = $("cpTarget").value;
+    const body = {
+      coach_id: $("cpCoach").value, start_date: $("cpStart").value, end_date: $("cpEnd").value,
+      coupon_total: Number($("cpTotal").value), coupon_change_limit: Number($("cpLimit").value),
+      pause_status: $("cpPause").value, week: currentWeek
+    };
+    if (target === "__new__") {
+      body.name = $("cpName").value.trim(); body.phone_last4 = $("cpPhone").value.trim();
+    } else {
+      body.user_id = target;
+    }
+    try {
+      const res = await api("api/admin/coupon/set", "POST", body);
+      applySnapshot(res.data); couponAdminPrefill = res.user_id || null;
+      renderApp(); toast(res.message || "쿠폰제 회원 설정 완료");
+    } catch (e) { showErr("couponAdminErr", e.message); }
   });
 
   $("markAllReadBtn").addEventListener("click", async () => {
