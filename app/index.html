@@ -144,6 +144,18 @@
   .pill.lunch { background: var(--c-lun); color: var(--c-lun-ink); }
   .pill.holiday { background: var(--c-hol); color: var(--c-hol-ink); }
   td.warn-bd { outline: 2px solid var(--c-warn-bd); outline-offset: -2px; }
+  /* v8.3: 미확인(?) · 정규 빈자리 · 확정 보강 잠금 · 보강 동의 UI */
+  table.tt td.slot.unknown { background: #F1F3F5; }
+  table.tt td.slot.unknown:hover { background: #E9ECEF; }
+  .slot-q { display: block; font-size: 15px; font-weight: 800; color: #8A94A1; line-height: 1; }
+  table.tt td.slot.vacancy { background: #FFF8F1; outline: 2px dashed #EA580C; outline-offset: -2px; }
+  table.tt td.slot.vacancy:hover { background: #FFEFE0; }
+  .vac-badge { display: inline-block; border: 1.5px dashed #EA580C; color: #C2410C; background: #FFF1E6; border-radius: 6px; padding: 1px 3px; font-size: 10px; font-weight: 800; line-height: 1.25; }
+  .pill-lock { display: inline-block; margin-left: 2px; font-size: 9.5px; font-weight: 800; }
+  .mk-warn-box { background: #FFF4E0; border: 1.5px solid #F0B45A; border-radius: 12px; padding: 11px 12px; font-size: 12.5px; font-weight: 700; color: #7C4B00; margin: 0 0 10px; line-height: 1.5; }
+  .mk-ack { display: flex; align-items: flex-start; gap: 8px; background: #FFF9F2; border: 1.5px solid #F0B45A; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 800; color: #5B3A00; margin-bottom: 10px; cursor: pointer; }
+  .mk-ack input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: #1F3A5F; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* Command bar */
   .cmd-bar { display: flex; gap: 6px; margin-top: 8px; }
@@ -598,6 +610,7 @@
           <span class="leg"><i style="background:var(--c-lun)"></i>점심</span>
           <span class="leg"><i style="background:var(--c-hol)"></i>휴무</span>
           <span class="leg"><i style="background:var(--c-can)"></i>일시 결석</span>
+          <span class="leg"><i style="background:#FFF8F1;border:1.5px dashed #EA580C"></i>빈자리</span>
         </div>
 
         <div id="coachEmptyNote" class="warn-box hide"></div>
@@ -714,7 +727,10 @@
     <div id="mkErr" class="err hide"></div>
     <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="mkSlotInfo"></div>
     <div class="note-box" style="margin-top:0;margin-bottom:10px;" id="mkWindowNote"></div>
+    <div class="mk-warn-box" id="mkNoCancelWarn">본인 시간을 빼서 보강을 잡으면 원래 시간은 빈자리가 됩니다. 보강은 신중하게 선택해 주세요. 한 번 확정된 보강 시간은 취소·재변경할 수 없으며, 회차에서 차감됩니다.</div>
+    <label class="mk-ack" id="mkAckWrap" for="mkAck"><input type="checkbox" id="mkAck"><span>위 보강 취소 불가 · 회차 차감 규정을 확인했으며 동의합니다</span></label>
     <div class="field"><label for="mkMember">회원 이름</label><input id="mkMember" type="text" placeholder="예: 김지연"></div>
+    <div class="field" id="mkOrigPickWrap"><label for="mkOrigPick">원래 수업 (본인 정규 수업 · 시간을 비우고 옮길 때 선택)</label><select id="mkOrigPick"></select></div>
     <div class="row-2" id="mkOrigRow">
       <div class="field"><label for="mkOrigDate">기존 결석일 (선택)</label><input id="mkOrigDate" type="date"></div>
       <div class="field"><label for="mkOrigTime">기존 시간 (선택)</label><input id="mkOrigTime" type="text" placeholder="예: 17:00"></div>
@@ -3050,13 +3066,25 @@
   }
   function buildWeekCell(col, t) {
     const cell = (col && col.cells && col.cells[t]) || { items: [], conflict: false, pending: false };
-    const td = el("td", "slot" + (cell.conflict || cell.pending ? " warn-bd" : ""));
-    (cell.items || []).forEach(item => {
+    const items = cell.items || [];
+    const hasLunch = items.some(x => x.kind === "lunch");
+    const activeItems = items.filter(x => x.kind !== "holiday" && x.kind !== "lunch" && x.kind !== "cancel_once");
+    const tdCls = "slot" + (cell.conflict || cell.pending ? " warn-bd" : "") +
+      (cell.slot_status === "unknown" && !activeItems.length ? " unknown" : "") +
+      (cell.slot_status === "regular_vacancy" && !activeItems.length ? " vacancy" : "");
+    const td = el("td", tdCls);
+    items.forEach(item => {
       const inspectable = isInspectableItem(item);
       const p = el("div", "pill " + item.kind + (inspectable ? " inspectable" : ""));
       const isFamilyKind = item.kind === "family" || item.kind === "parent_child";
       p.appendChild(document.createTextNode(isFamilyKind ? (String(item.label || "부모+아이").split(" · ")[0] || "부모+아이") : item.label));
       if (item.duration === 40 && item.kind !== "holiday" && item.kind !== "lunch") p.appendChild(el("span", "pill-dur", "40분"));
+      /* v8.3: 이미 확정된 보강(makeup)은 🔒 잠금 배지 — 취소·재변경 불가 */
+      if (item.kind === "makeup" && !item.redacted) {
+        const lk = el("span", "pill-lock", "🔒");
+        lk.title = "확정됨 (취소·재변경 불가)";
+        p.appendChild(lk);
+      }
       const info = item.info;
       if (item.kind === "family" && item.capacity) {
         p.appendChild(el("span", "pill-sess" + (item.capacity.full ? " full" : ""), item.capacity.short_label || item.capacity.label));
@@ -3081,10 +3109,24 @@
       }
       td.appendChild(p);
     });
+    /* v8.3: 정규 빈자리(주황 점선 '빈자리' 배지) · 미확인(연회색 '?') 표시 */
+    if (!col.holiday && !hasLunch && !activeItems.length) {
+      if (cell.slot_status === "regular_vacancy") {
+        const vb = el("span", "vac-badge", "빈자리");
+        vb.title = "정규 빈자리 — 보강 신청 가능";
+        td.appendChild(vb);
+      } else if (cell.slot_status === "unknown") {
+        const q = el("span", "slot-q", "?");
+        q.title = "미확인 시간대";
+        td.appendChild(q);
+      }
+    }
     td.addEventListener("click", () => {
       if (col.holiday) { toast(col.date_iso + "은 " + col.holiday + "입니다."); return; }
-      const isFam = (cell.items || []).some(x => x.kind === "family" || x.kind === "parent_child");
-      const famCap = isFam ? ((cell.items.find(x => x.capacity) || {}).capacity || null) : null;
+      /* v8.3 (2): 토·일 점심시간 12:00~13:00 은 회원·관리자 모두 예약 불가 */
+      if (hasLunch) { toast("토·일 12:00~13:00은 점심시간이라 예약할 수 없어요."); return; }
+      const isFam = items.some(x => x.kind === "family" || x.kind === "parent_child");
+      const famCap = isFam ? ((items.find(x => x.capacity) || {}).capacity || null) : null;
       if (isSuperAdmin()) { openMakeupModal(col.date_iso, col.day_name, t, ""); return; }
       if (isMemberUser()) {
         if (isFam) {
@@ -3092,8 +3134,9 @@
           toast(famCap ? famCap.label : "마감된 시간이에요.");
           return;
         }
-        const active = (cell.items || []).filter(x => x.kind !== "holiday" && x.kind !== "lunch" && x.kind !== "cancel_once");
-        if (!active.length) { openMakeupModal(col.date_iso, col.day_name, t, currentUser.name); return; }
+        /* v8.3 (3): 미확인(?) 시간대는 회원 보강 신청 차단 */
+        if (cell.slot_status === "unknown" && !activeItems.length) { toast("아직 확인되지 않은 시간대예요. 다른 빈자리를 선택해 주세요."); return; }
+        if (!activeItems.length) { openMakeupModal(col.date_iso, col.day_name, t, currentUser.name); return; }
         toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 보강을 신청해 주세요.");
         return;
       }
@@ -3101,6 +3144,7 @@
     });
     return td;
   }
+
   function buildWeekTable(tableEl, slots, cols) {
     clearNode(tableEl);
     const wdSlots = slots.weekday || [], weSlots = slots.weekend || [];
@@ -3151,24 +3195,84 @@
     tableEl.appendChild(tbody);
   }
 
+  function syncMkAckState() {
+    const btn = $("saveMkBtn");
+    if (!btn) return;
+    if (isMemberUser()) btn.disabled = !$("mkAck") || !$("mkAck").checked;
+    else btn.disabled = false;
+  }
+
+  /* v8.3: 회원 본인 정규 수업(고정 슬롯) 후보 — 오늘부터 14일 이내 */
+  function fillMkOrigPickOptions() {
+    const sel = $("mkOrigPick");
+    if (!sel) return;
+    clearNode(sel);
+    const opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = "선택 안 함 (원래 수업은 그대로)";
+    sel.appendChild(opt0);
+    if (!isMemberUser() || !currentUser) return;
+    const slots = parseSlotText(currentUser.fixed_slot || "");
+    if (!slots.length) return;
+    const today = todayISO();
+    const seen = {};
+    const grid = state.schedules && state.schedules[activeCoach];
+    const myNames = namesForUserName(currentUser.name || "");
+    for (let i = 0; i <= 14; i++) {
+      const iso = addDaysISO(today, i);
+      const d = parseISO(iso);
+      const dow = (d.getDay() + 6) % 7;
+      slots.forEach(s => {
+        if (s.dow !== dow) return;
+        const val = iso + "|" + s.time;
+        if (seen[val]) return;
+        const col = grid && (grid.columns || []).find(c => c.date_iso === iso);
+        if (col) {
+          if (col.holiday) return;
+          const c = col.cells && col.cells[s.time];
+          if (c) {
+            const own = (c.items || []).some(x => (x.kind === "regular" || x.kind === "group") && lessonMatchesNames(stripItemSuffix(x.label || ""), myNames));
+            if (!own) return;
+          }
+        }
+        seen[val] = 1;
+        const o = document.createElement("option");
+        o.value = val;
+        o.textContent = iso + " (" + WEEKDAY_NAMES[dow] + ") " + s.time;
+        sel.appendChild(o);
+      });
+    }
+  }
+
   function openMakeupModal(dateIso, dayName, time, memberName) {
     mkTarget = { date: dateIso, time: time };
     const isMem = isMemberUser();
     const sup = isSuperAdmin();
+    const grid = state.schedules && state.schedules[activeCoach];
+    const col = grid && (grid.columns || []).find(c => c.date_iso === dateIso);
+    const cell = col && col.cells && col.cells[time];
+    const unknownSlot = !!(cell && cell.slot_status === "unknown");
     $("mkSlotInfo").textContent = (activeCoach === "coach_lee" ? "이광성 코치" : "하헌범 코치") + " · " + dateIso + " (" + dayName + ") " + time;
     $("mkMember").value = memberName || (isMem && currentUser ? currentUser.name : "");
     $("mkMember").disabled = isMem;
     $("mkOrigDate").value = ""; $("mkOrigTime").value = ""; $("mkReason").value = ""; $("mkOverride").value = "";
-    $("mkOrigRow").classList.toggle("hide", isMem);
+    $("mkOrigRow").classList.remove("hide");
     $("mkOverrideWrap").classList.toggle("hide", !sup);
+    /* v8.3: 보강 취소 불가 · 회차 차감 동의 체크(회원 필수) */
+    if ($("mkAckWrap")) $("mkAckWrap").classList.toggle("hide", !isMem);
+    if ($("mkAck")) $("mkAck").checked = false;
+    if ($("mkOrigPickWrap")) $("mkOrigPickWrap").classList.toggle("hide", !isMem);
+    if (isMem) fillMkOrigPickOptions();
+    else if ($("mkOrigPick")) clearNode($("mkOrigPick"));
     const wn = $("mkWindowNote");
     wn.classList.remove("hide");
-    wn.textContent = isMem
+    wn.textContent = (isMem
       ? "일반 보강은 오늘 기준 2주(14일) 이내 빈 시간에만 신청할 수 있어요. 부모+아이 클래스는 토·일 주말 슬롯의 남은 자리(4팀 정원)에 신청됩니다."
       : (sup ? "관리자 보강은 오늘 기준 1개월(30일) 이내까지 등록할 수 있어요. 부모+아이 클래스는 4팀 정원이 차면 마감됩니다."
-             : SUPER_ONLY_ERROR);
-    $("saveMkBtn").textContent = isMem ? "보강 신청" : "보강 등록";
+             : SUPER_ONLY_ERROR)) +
+      (unknownSlot ? " ⚠️ 미확인(?) 시간대예요 — 관리자가 등록하면 확인 경고가 함께 표시됩니다." : "");
+    $("saveMkBtn").textContent = isMem ? "보강 신청하기" : "보강 등록";
     showErr("mkErr", "");
+    syncMkAckState();
     $("modalMakeup").classList.add("open");
   }
 
@@ -3251,6 +3355,8 @@
     title.appendChild(document.createTextNode(info.display_name || item.label));
     title.appendChild(el("small", "", col.day_name + " " + col.short_date + " " + time + " · " + kindLabel));
     head.appendChild(title);
+    /* v8.3: 확정 보강 하드 잠금 배지 */
+    if (item.kind === "makeup" && !item.redacted) head.appendChild(el("span", "tag tag-navy", "🔒 확정됨 (취소·재변경 불가)"));
 
     if (selfView) {
       const badges = el("div", "insp-badges");
@@ -3269,6 +3375,9 @@
     }
     box.appendChild(head);
 
+    if (item.kind === "makeup" && !item.redacted) {
+      box.appendChild(el("div", "insp-note", "🔒 확정됨 (취소·재변경 불가) — 한 번 확정된 보강 시간은 취소·재변경할 수 없으며 회차에서 차감돼요." + (isMemberUser() ? " 부득이한 경우 코치님께 문의해 주세요." : " (SUPER_ADMIN 은 변경 이력에서 되돌릴 수 있어요.)")));
+    }
     if (info.registered && info.notes) box.appendChild(el("div", "insp-note", "메모: " + info.notes));
     if (item.kind === "cancel_once") {
       box.appendChild(el("div", "insp-note", "일시 결석/이동 처리된 날짜예요 — 회차 계산에서 제외되고 보강으로 대체됩니다." + (item.note ? " (" + item.note + ")" : "")));
@@ -4183,16 +4292,45 @@
   });
   $("cmdInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("cmdSendBtn").click(); });
 
+  $("mkAck").addEventListener("change", syncMkAckState);
+  $("mkOrigPick").addEventListener("change", () => {
+    const v = $("mkOrigPick").value || "";
+    if (!v) { $("mkOrigDate").value = ""; $("mkOrigTime").value = ""; return; }
+    const parts = v.split("|");
+    $("mkOrigDate").value = parts[0] || "";
+    $("mkOrigTime").value = parts[1] || "";
+  });
+
   $("saveMkBtn").addEventListener("click", async () => {
     showErr("mkErr", "");
+    const isMem = isMemberUser();
+    const sup = isSuperAdmin();
+    if (isMem && !($("mkAck") && $("mkAck").checked)) {
+      showErr("mkErr", "위 보강 취소 불가 · 회차 차감 규정을 확인했으며 동의합니다 를 체크해 주셔야 보강을 신청할 수 있어요.");
+      return;
+    }
+    const payload = {
+      admin_id: currentUser.id, user_id: currentUser.id, coach_id: activeCoach, member_name: $("mkMember").value.trim(),
+      target_date: mkTarget.date, target_time: mkTarget.time,
+      orig_date: $("mkOrigDate").value, orig_slot: $("mkOrigTime").value.trim(),
+      original_date: $("mkOrigDate").value, original_time: $("mkOrigTime").value.trim(),
+      override_reason: $("mkOverride") ? $("mkOverride").value.trim() : "",
+      reason: $("mkReason").value.trim(), changed_by: currentUser.name, week: currentWeek
+    };
+    if (isMem) payload.ack_no_cancel = true;
     try {
-      const res = await api("api/schedule/makeup", "POST", {
-        admin_id: currentUser.id, user_id: currentUser.id, coach_id: activeCoach, member_name: $("mkMember").value.trim(),
-        target_date: mkTarget.date, target_time: mkTarget.time,
-        original_date: $("mkOrigDate").value, original_time: $("mkOrigTime").value.trim(),
-        override_reason: $("mkOverride") ? $("mkOverride").value.trim() : "",
-        reason: $("mkReason").value.trim(), changed_by: currentUser.name, week: currentWeek
-      });
+      let res;
+      try {
+        res = await api("api/schedule/makeup", "POST", payload);
+      } catch (e) {
+        /* v8.3: 관리자 중복 사전 확인 409 → force: true 로 명시 확인한 경우에만 저장 */
+        if (sup && e && e.status === 409 && /이미 수업|force/.test(e.message || "")) {
+          const ok = window.confirm("이미 수업이 있는 시간이에요.\n\n" + e.message + "\n\n그래도 이 시간에 보강을 등록할까요?");
+          if (!ok) return;
+          payload.force = true;
+          res = await api("api/schedule/makeup", "POST", payload);
+        } else { throw e; }
+      }
       applySnapshot(res.data); $("modalMakeup").classList.remove("open"); renderApp(); toast(res.message);
     } catch (e) { showErr("mkErr", e.message); }
   });
