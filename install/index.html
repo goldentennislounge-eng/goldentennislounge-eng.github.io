@@ -93,6 +93,7 @@
     line-height: 1.55; margin-bottom: 14px;
   }
   .inapp.hide { display: none; }
+  .hide { display: none !important; }
   .inapp em { font-style: normal; text-decoration: underline; }
 
   .os-box {
@@ -202,8 +203,31 @@
     <span class="os-tag lime">안드로이드 · Chrome</span>
     <h2>버튼 한 번으로 바로 설치</h2>
     <p class="desc">‘지금 설치하기’를 누르면 앱 설치 화면이 바로 뜹니다. 설치 후 홈 화면에 골든테니스 아이콘이 생겨요.</p>
-    <a class="cta" href="/app/?install=1">📲 지금 설치하기</a>
+    <a class="cta" id="androidCta" href="/app/?install=1">📲 지금 설치하기</a>
     <p class="cta-note">버튼이 안 되면 Chrome 오른쪽 위 <strong>⋮ → 앱 설치</strong>(또는 <strong>홈 화면에 추가</strong>)를 누르세요.</p>
+  </section>
+
+  <!-- 삼성 인터넷 -->
+  <section class="os-box hide" id="osSamsung">
+    <span class="os-tag lime">안드로이드 · 삼성 인터넷</span>
+    <h2>삼성 인터넷에서<br>홈 화면에 추가</h2>
+    <p class="desc">삼성 인터넷은 <strong>오른쪽 아래 메뉴</strong>에서 홈 화면에 추가합니다. 아래 순서대로 3번만 누르면 돼요.</p>
+    <button type="button" class="cta hide" id="samsungPromptBtn" style="margin-bottom:12px;">📲 지금 설치하기</button>
+    <ol class="steps">
+      <li>
+        <span class="step-n">1</span>
+        <div><strong>오른쪽 아래 <span class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#0E1721" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span> (또는 ⋮) 메뉴 누르기</strong><small>화면 하단 툴바 오른쪽 끝 메뉴 버튼</small></div>
+      </li>
+      <li>
+        <span class="step-n">2</span>
+        <div><strong>현재 페이지 추가</strong><small>메뉴 목록에서 ‘현재 페이지 추가’ 선택</small></div>
+      </li>
+      <li>
+        <span class="step-n">3</span>
+        <div><strong>홈 화면 → 추가</strong><small>‘홈 화면’을 누르고 확인하면 골든테니스 아이콘 생성</small></div>
+      </li>
+    </ol>
+    <p class="cta-note">메뉴가 안 보이면 화면을 한 번 톡 누르면 하단 툴바가 다시 나타나요.</p>
   </section>
 
   <!-- 아이폰 -->
@@ -263,18 +287,41 @@
     var touch = (navigator.maxTouchPoints || 0);
     var isIOS = /iPhone|iPad|iPod/i.test(ua) || (platform === 'MacIntel' && touch > 1);
     var isAndroid = /Android/i.test(ua);
+    var isSamsung = isAndroid && /SamsungBrowser/i.test(ua);
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 
-    /* OS별 카드 하나만 표시 */
-    var show = isIOS ? 'osIos' : (isAndroid ? 'osAndroid' : 'osDesktop');
-    ['osAndroid', 'osIos', 'osDesktop'].forEach(function (id) {
+    /* OS·브라우저별 카드 하나만 표시 */
+    var show = isIOS ? 'osIos' : isSamsung ? 'osSamsung' : (isAndroid ? 'osAndroid' : 'osDesktop');
+    ['osAndroid', 'osSamsung', 'osIos', 'osDesktop'].forEach(function (id) {
       if (id !== show) document.getElementById(id).classList.add('hide');
+      else document.getElementById(id).classList.remove('hide');
     });
     if (standalone) {
       var box = document.getElementById(show);
       var tag = box.querySelector('.os-tag');
       if (tag) { tag.textContent = '✅ 이미 앱으로 실행 중'; }
     }
+
+    /* beforeinstallprompt가 뜨면 원탭 설치 버튼 활성화 (삼성 인터넷은 안 뜨는 경우가 많아 안내가 기본) */
+    var deferredPrompt = null;
+    var samsungBtn = document.getElementById('samsungPromptBtn');
+    var androidCta = document.getElementById('androidCta');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (isSamsung) samsungBtn.classList.remove('hide');
+    });
+    if (androidCta) androidCta.addEventListener('click', async function (ev) {
+      if (!deferredPrompt) return; /* 기본 링크(/app/?install=1)로 이동 */
+      ev.preventDefault();
+      var p = deferredPrompt; deferredPrompt = null;
+      try { p.prompt(); await p.userChoice; } catch (err) { /* 링크 폴백 유지 */ }
+    });
+    if (samsungBtn) samsungBtn.addEventListener('click', async function () {
+      if (!deferredPrompt) return;
+      var p = deferredPrompt; deferredPrompt = null;
+      try { p.prompt(); await p.userChoice; } catch (err) { /* 안내 유지 */ }
+    });
 
     /* 인앱 브라우저(카톡·인스타·네이버·페이스북·라인) 감지 */
     var inapp = '';
