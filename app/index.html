@@ -353,6 +353,59 @@
   .pill-sess.full { background: #FFD0D0; color: #A31515; }
   .team-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 5px; font-size: 13px; font-weight: 700; }
 
+  /* v9: 서버 세션 자동 로그인 로딩 */
+  .auth-loading { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px 20px; text-align: center; margin-bottom: 12px; }
+  .auth-loading .spin { width: 30px; height: 30px; margin: 0 auto 12px; border: 3px solid #DCE3DA; border-top-color: var(--navy); border-radius: 50%; animation: gtlSpin 0.8s linear infinite; }
+  @keyframes gtlSpin { to { transform: rotate(360deg); } }
+  .auth-loading h2 { font-size: 17px; font-weight: 800; margin-bottom: 5px; }
+  .auth-loading p { font-size: 13px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+  .auth-loading .btn { margin-top: 10px; }
+  .week-bar .week-nav { display: flex; align-items: center; gap: 4px; }
+  .week-bar .week-nav .btn-sm { min-height: 36px; padding: 0 9px; font-size: 12px; }
+
+  /* v9: 휴대폰 한 화면 9열 전체 시간표 [시간|월화수목금|시간|토일] */
+  .tt-wrap.tt9-wrap { overflow-x: hidden; }
+  table.tt.tt9 { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: clamp(8.5px, 2.3vw, 11.5px); }
+  table.tt.tt9 col.c-time { width: 9%; }
+  table.tt.tt9 th, table.tt.tt9 td { min-width: 0; width: auto; padding: 2px 1px; border: 1px solid rgba(16,22,29,0.08); text-align: center; vertical-align: middle; overflow: hidden; }
+  table.tt.tt9 th { padding: 5px 1px; font-size: clamp(8.5px, 2.3vw, 11.5px); line-height: 1.15; letter-spacing: -0.04em; white-space: nowrap; }
+  table.tt.tt9 td.tcol { width: 9%; min-width: 0; font-size: clamp(7.5px, 2.05vw, 11px); padding: 2px 0; background: #F2F5F2; color: #364450; letter-spacing: -0.05em; white-space: nowrap; }
+  table.tt.tt9 th.tcol { width: 9%; background: #2B3947; }
+  table.tt.tt9 td.sep, table.tt.tt9 th.sep { border-left: 2px solid rgba(14,23,33,0.30); }
+  table.tt.tt9 td.slot { height: auto; min-height: 18px; padding: 1px 0.5px; cursor: pointer; }
+  table.tt.tt9 td.slot.na, table.tt.tt9 td.slot.na:hover { background: #F7F8F6; cursor: default; }
+  table.tt.tt9 tr:nth-child(even) td.slot { background: #FCFDFC; }
+  table.tt.tt9 .pill { display: block; margin: 0.5px 0; padding: 2px 1px; border-radius: 4px; font-size: inherit; font-weight: 800; line-height: 1.12; letter-spacing: -0.05em; word-break: keep-all; overflow-wrap: anywhere; }
+  table.tt.tt9 .pill-dur { display: block; font-size: 0.82em; font-weight: 700; opacity: 0.86; }
+  table.tt.tt9 .pill-sess { display: none; }
+  table.tt.tt9 td.slot.warn-bd { outline-width: 1px; }
+  .tt-cap { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; word-break: keep-all; }
+  @media (min-width: 900px) {
+    table.tt.tt9 { font-size: 13px; }
+    table.tt.tt9 col.c-time, table.tt.tt9 td.tcol, table.tt.tt9 th.tcol { width: 6.5%; }
+    table.tt.tt9 th, table.tt.tt9 td { padding: 6px 6px; }
+    table.tt.tt9 th { font-size: 13px; letter-spacing: 0; }
+    table.tt.tt9 td.tcol { font-size: 12px; letter-spacing: 0; }
+    table.tt.tt9 td.slot { min-height: 34px; }
+    table.tt.tt9 .pill { font-size: 12px; padding: 3px 4px; border-radius: 6px; margin: 1px 0; letter-spacing: 0; }
+    table.tt.tt9 .pill-sess { display: block; }
+  }
+  @media (max-width: 899px) {
+    .wrap { padding-left: 6px; padding-right: 6px; }
+    #weekView.card { padding-left: 6px; padding-right: 6px; }
+    #weekView .week-bar { gap: 3px; }
+    #weekView .week-label { font-size: 12.5px; }
+    #weekView .legend { gap: 4px; margin-bottom: 6px; }
+    #weekView .leg { font-size: 9.5px; gap: 3px; }
+    #weekView .leg i { width: 10px; height: 10px; }
+    .inspector { top: calc(52px + env(safe-area-inset-top)); padding: 7px 8px; margin-bottom: 7px; }
+    .inspector.empty { padding: 5px 8px; }
+    .insp-empty { font-size: 10.5px; line-height: 1.35; }
+    #weekView .warn-box { padding: 7px 9px; font-size: 11px; margin-bottom: 6px; }
+    .top { padding-left: 10px; padding-right: 10px; }
+    .top-brand { font-size: 14px; }
+  }
+
   @media (min-width: 720px) {
     .quick-grid { grid-template-columns: repeat(2, 1fr); }
     .modal-bg { align-items: center; }
@@ -367,13 +420,22 @@
     <span class="top-sub" id="topSub">코치별 레슨 · 클럽 · 관리자 시스템</span>
   </div>
   <div class="top-actions">
-    <button type="button" class="sync-badge" id="syncBadge" title="클라우드 실시간 연결 설정">📴 오프라인 캐시</button>
     <button type="button" class="install-btn" id="installBtn">앱 설치</button>
-    <button type="button" class="logout-btn hide" id="logoutBtn">계정 전환</button>
+    <button type="button" class="logout-btn hide" id="logoutBtn">로그아웃</button>
   </div>
 </header>
 
 <main class="wrap">
+  <section id="viewAuthLoading" class="hide">
+    <div class="auth-loading">
+      <div class="spin" id="authSpin"></div>
+      <h2 id="authLoadingTitle">자동 로그인 확인 중…</h2>
+      <p id="authLoadingMsg">골든테니스라운지 서버와 연결해 로그인 상태를 확인하고 있어요.</p>
+      <button type="button" class="btn btn-lime hide" id="authRetryBtn">다시 시도</button>
+      <button type="button" class="btn btn-soft hide" id="authToLoginBtn">로그인 화면으로</button>
+    </div>
+  </section>
+
   <section id="viewLogin">
     <div class="policy-banner" id="policyBannerLogin">
       <div class="pb-main">📌 수강 기간은 정해져 있습니다. 코치의 사정으로 인한 보강이 아닌 경우, 수강 기간이 지난 뒤에는 보강이 이루어지지 않습니다.</div>
@@ -398,10 +460,10 @@
       <div class="field"><label for="loginName">이름</label><input id="loginName" type="text" placeholder="예: 이광성, 하헌범, 김지연"></div>
       <div class="field"><label for="loginPin">간편번호 (휴대폰 뒷자리 4자리)</label><input id="loginPin" type="password" inputmode="numeric" maxlength="8" placeholder="4자리 입력"></div>
       <button type="button" class="btn btn-lime" id="loginSubmit">로그인</button>
-      <div class="note-box" id="storageNote">오프라인 캐시 모드에서는 로그인·보강·투표·회비 기록이 <strong>이 브라우저(기기 저장소)</strong>에만 저장돼요. 상단 <strong>☁️ 실시간 연결</strong> 배지를 눌러 Cloudflare 클라우드와 실시간 동기화를 켤 수 있어요(관리자 저장은 본인 API 키 필요).<br><button type="button" class="link-btn" id="resetLocalBtn">이 기기의 저장 내용 초기화</button></div>
+      <div class="note-box" id="storageNote">관리자에게 발급받은 <strong>이름</strong>과 <strong>간편번호(휴대폰 뒷자리 4자리)</strong>로 로그인하세요. 로그인하면 <strong>30일 동안 자동 로그인</strong>이 유지되며, 간편번호는 이 기기에 저장되지 않아요.</div>
     </div>
 
-    <div class="card">
+    <div class="card hide" id="quickCard">
       <h2>빠른 체험 계정</h2>
       <div class="quick-grid" id="quickList"></div>
       <div class="note-box">관리자에게 발급받은 이름과 본인 접속번호를 입력해 주세요.</div>
@@ -521,26 +583,28 @@
 
       <div class="card" id="weekView">
         <div class="week-bar">
-          <button type="button" class="btn btn-soft btn-sm" id="prevWeekBtn">◀ 이전 주</button>
+          <div class="week-nav"><button type="button" class="btn btn-soft btn-sm" id="prevWeekBtn">〈 지난주</button></div>
           <span class="week-label mono" id="weekLabel">1/4 ~ 1/10</span>
-          <button type="button" class="btn btn-soft btn-sm" id="nextWeekBtn">다음 주 ▶</button>
+          <div class="week-nav">
+            <button type="button" class="btn btn-soft btn-sm" id="thisWeekBtn">이번주</button>
+            <button type="button" class="btn btn-soft btn-sm" id="nextWeekBtn">다음주 〉</button>
+          </div>
         </div>
 
         <div class="legend">
           <span class="leg"><i style="background:var(--c-reg)"></i>정규</span>
-          <span class="leg"><i style="background:var(--c-mk)"></i>보강(날짜별)</span>
-          <span class="leg"><i style="background:var(--c-can)"></i>일시 결석</span>
-          <span class="leg"><i style="background:var(--c-fam)"></i>부모·아이</span>
+          <span class="leg"><i style="background:var(--c-mk)"></i>보강</span>
+          <span class="leg"><i style="background:var(--c-fam)"></i>단체/부모+아이</span>
           <span class="leg"><i style="background:var(--c-lun)"></i>점심</span>
           <span class="leg"><i style="background:var(--c-hol)"></i>휴무</span>
-          <span class="leg"><i style="background:#fff;border:2px solid var(--c-warn-bd)"></i>중복·확인대기</span>
+          <span class="leg"><i style="background:var(--c-can)"></i>일시 결석</span>
         </div>
 
         <div id="coachEmptyNote" class="warn-box hide"></div>
         <div id="scheduleLockNote" class="warn-box hide"></div>
         <div id="slotInspector" class="inspector empty"><div class="insp-empty">시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요.</div></div>
-        <div class="tt-wrap"><table class="tt" id="weekdayTable"></table></div>
-        <div class="tt-wrap"><table class="tt weekend" id="weekendTable"></table></div>
+        <div class="tt-wrap tt9-wrap"><table class="tt tt9" id="weekTable"></table></div>
+        <div class="tt-cap">왼쪽 평일 시간 · 오른쪽 주말 시간 · 칸을 누르면 상세·보강 창이 열려요</div>
 
         <div class="cmd-bar" id="cmdBar">
           <input id="cmdInput" type="text" placeholder="예: 김지연 1월 8일 17:20 보강 / 빈자리 알려줘">
@@ -757,23 +821,6 @@
   </div>
 </div>
 
-<!-- MODAL: CLOUD SYNC -->
-<div class="modal-bg" id="modalSync">
-  <div class="modal">
-    <h3>☁️ 클라우드 실시간 연결</h3>
-    <div id="syncErr" class="err hide"></div>
-    <div class="note-box" style="margin-top:0;margin-bottom:10px;">
-      켜면 골든테니스라우지 Cloudflare 서버(<span class="mono">golden-tennis-api.goldentennislounge.workers.dev</span>)와 실시간으로 읽고 써요. 연결이 끊기면 이 기기의 오프라인 캐시로 자동 전환돼요.<br>
-      저장·수정은 관리자 본인의 API 키(Bearer)가 필요하고, 입력한 키는 <strong>이 기기 브라우저에만</strong> 저장돼요(깃허브·페이지 소스에 절대 올라가지 않아요).
-    </div>
-    <div id="syncStatusBox" class="note-box" style="margin-top:0;margin-bottom:10px;"></div>
-    <div class="field"><label for="syncKey">관리자 API 키 (새 키로 바꿀 때만 입력)</label><input id="syncKey" type="password" autocomplete="off" placeholder="이광성·하헌범·최유하 본인 키"></div>
-    <button type="button" class="btn btn-lime" id="syncCloudBtn">☁️ 클라우드 실시간 연결 켜기</button>
-    <button type="button" class="btn btn-soft" id="syncOfflineBtn" style="margin-top:6px">📴 오프라인 캐시로 사용</button>
-    <button type="button" class="btn btn-soft" data-close="modalSync" style="margin-top:6px">닫기</button>
-  </div>
-</div>
-
 <nav id="bottomNav" class="bottom-nav hide" aria-label="회원 메뉴"></nav>
 <div class="toast" id="toast"></div>
 
@@ -795,6 +842,12 @@
   let calMonth = "2027-01";
   let calData = null;
   let calCacheKey = "";
+  let consoleFilter = "all";
+  let consoleQuery = "";
+  let settlementMonth = "2026-12";
+  let settlementShare = 50;
+  let settlementWithholding = true;
+  let settlementData = null;
 
   const RENEWAL_TAG_CLASS = { extended: "tag tag-ok", pending: "tag tag-warn", unpaid: "tag tag-danger" };
   function renewalTagClass(rs) {
@@ -807,11 +860,12 @@
   }
   const INSP_HINT = "시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요.";
 
-  function isSuperAdmin() { return !!currentUser && SUPER_ADMIN_IDS.indexOf(currentUser.id) !== -1; }
-  function isAdminUser() { return !!currentUser && currentUser.role === "admin"; }
-  function isMemberUser() { return !!currentUser && currentUser.role !== "admin"; }
+  function isSuperAdmin() { if (sessionRole) return sessionRole === "SUPER_ADMIN"; return !!currentUser && SUPER_ADMIN_IDS.indexOf(currentUser.id) !== -1; }
+  function isAdminUser() { if (sessionRole) return sessionRole === "SUPER_ADMIN" || sessionRole === "CLUB_ADMIN"; return !!currentUser && currentUser.role === "admin"; }
+  function isMemberUser() { if (sessionRole) return sessionRole === "member"; return !!currentUser && currentUser.role !== "admin"; }
   function coachOfUser(u) { const c = String((u && u.coach) || ""); return c.indexOf("하헌범") !== -1 ? "coach_ha" : "coach_lee"; }
   function defaultTabFor(u) {
+    if (defaultTabFromServer && ["home", "schedule", "club"].indexOf(defaultTabFromServer) !== -1) return defaultTabFromServer;
     if (!u) return "";
     if (u.role !== "admin") return "home";
     return u.id === "admin_choi" ? "club" : "schedule";
@@ -885,10 +939,15 @@
   const SETTLEMENT_VAT_RATE = 0.1;
   const SETTLEMENT_DEFAULT_SHARE_RATE = 0.5;
   const SETTLEMENT_WITHHOLDING_RATE = 0.033;
-  const CLOUD_BASE = "https://golden-tennis-api.goldentennislounge.workers.dev";
-  const SYNC_MODE_KEY = "gtl_sync_mode";
-  const CLOUD_KEY_KEY = "gtl_cloud_key";
-  let cloudOnline = true;
+  /* v9: Cloudflare Worker v8.2.0 세션 토큰 직결 */
+  const API_BASE = "https://golden-tennis-api.goldentennislounge.workers.dev";
+  const AUTH_TOKEN_KEY = "gtl_auth_token";
+  const LEGACY_LOCAL_KEYS = ["gtl_pwa_db_v6", "gtl_sync_mode", "gtl_cloud_key"];
+  let authToken = "";
+  let sessionRole = "";
+  let defaultTabFromServer = "";
+  let authBootState = "idle"; // idle | checking | error
+  let authBootError = "";
   const TERM_DISCOUNTS = { 4: 1.0, 12: 0.95, 24: 0.90 };
 
   let DB = null;
@@ -945,7 +1004,9 @@
     return 4;
   }
   function totalSessionsForClass(classId, termWeeks) {
-    if (!classId || !classMap()[classId]) return null;
+    const list = (state && state.classes) || [];
+    const known = list.some(c => c.id === classId);
+    if (!classId || (list.length && !known)) return null;
     const cyc = cycleSessionsForClass(classId);
     const tw = Number(termWeeks || 4);
     return cyc * Math.max(1, Math.floor(tw / 4));
@@ -1243,19 +1304,11 @@
     };
   }
   async function loadDB() {
-    try {
-      const raw = localStorage.getItem(DB_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.regular_lessons)) return parsed;
-      }
-    } catch (e) { /* broken storage -> empty DB */ }
-    /* v8.2: 공개 초기 데이터 파일 삭제됨 — 서버에서 데이터를 내려받지 않고 빈 상태(로그인 전 데이터 0건)로
-       로그인 화면만 표시한다. (이후 Cloudflare 세션 토큰 기반 /app/ 직결 예정) */
+    /* v9: 서버 직결 — 기기 저장소(localStorage)의 옛 오프라인 DB는 읽지 않는다. */
     return emptyDB();
   }
   function saveDB(db) {
-    try { localStorage.setItem(DB_KEY, JSON.stringify(db || DB)); } catch (e) { /* storage full / private mode */ }
+    /* v9: 서버 직결 — 앱 데이터는 서버(D1)에만 저장하고 기기 저장소에는 남기지 않는다. */
   }
 
   function serializeUser(u) {
@@ -2640,60 +2693,86 @@
     throw new Error("요청 처리에 실패했어요.");
   }
 
-  /* ---- v7 Upgrade 3: Cloudflare 실시간 연결 (오프라인 localStorage 폴백) ---- */
-  function syncMode() { try { return localStorage.getItem(SYNC_MODE_KEY) === "cloud" ? "cloud" : "offline"; } catch (e) { return "offline"; } }
-  function cloudKey() { try { return localStorage.getItem(CLOUD_KEY_KEY) || ""; } catch (e) { return ""; } }
-  function setSyncMode(m) { try { localStorage.setItem(SYNC_MODE_KEY, m === "cloud" ? "cloud" : "offline"); } catch (e) {} }
-  function updateSyncBadge() {
-    const badgeEl = $("syncBadge"); if (!badgeEl) return;
-    if (syncMode() === "cloud") {
-      if (cloudOnline) { badgeEl.textContent = "☁️ 실시간 연결"; badgeEl.className = "sync-badge cloud"; }
-      else { badgeEl.textContent = "⚠️ 오프라인 캐시"; badgeEl.className = "sync-badge warn"; }
-    } else { badgeEl.textContent = "📴 오프라인 캐시"; badgeEl.className = "sync-badge"; }
+  /* =====================================================================
+     v9: Cloudflare Worker v8.2.0 세션 토큰 직결 (실시간 서버 전용 — 오프라인 데모 fallback 없음)
+     ===================================================================== */
+  function storedAuthToken() { try { return localStorage.getItem(AUTH_TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function saveAuthToken(t) { try { localStorage.setItem(AUTH_TOKEN_KEY, t); } catch (e) { /* private mode */ } }
+  function removeAuthToken() { try { localStorage.removeItem(AUTH_TOKEN_KEY); } catch (e) { /* ignore */ } }
+  function clearLegacyLocalData() {
+    try {
+      LEGACY_LOCAL_KEYS.forEach(k => localStorage.removeItem(k));
+      sessionStorage.removeItem("gtl_pin");
+      sessionStorage.removeItem("gtl_user_id");
+    } catch (e) { /* ignore */ }
   }
-  async function cloudRequest(path, method, body) {
+  function emptyAppState() {
+    return { classes: [], coaches: [], users: [], history: [], renewal_alerts: [], unread_counts: {}, week_start: DEFAULT_WEEK, schedules: {}, rooms: {}, notices: [], notice_unread_count: 0 };
+  }
+  async function serverRequest(path, method, body, tokenOverride) {
     const headers = { "Accept": "application/json" };
+    const m = String(method || "GET").toUpperCase();
     if (body !== null && body !== undefined) headers["Content-Type"] = "application/json";
-    const key = cloudKey();
-    if (key) headers["Authorization"] = "Bearer " + key;
+    const tok = tokenOverride !== undefined ? tokenOverride : authToken;
+    if (tok) headers["Authorization"] = "Bearer " + tok;
     let res;
     try {
-      res = await fetch(CLOUD_BASE + "/" + path, { method: method, headers: headers, body: (body !== null && body !== undefined) ? JSON.stringify(body) : undefined });
-    } catch (e) { const err = new Error("클라우드 네트워크 연결 실패"); err.isNetwork = true; throw err; }
+      res = await fetch(API_BASE + "/" + String(path).replace(/^\//, ""), {
+        method: m, headers: headers,
+        body: (m !== "GET" && body !== null && body !== undefined) ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      const err = new Error("서버에 연결하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
+      err.isNetwork = true; throw err;
+    }
     let json = {};
     try { json = await res.json(); } catch (e) { json = {}; }
-    if (!res.ok) { const err = new Error(json.error || ("요청 처리에 실패했어요. (HTTP " + res.status + ")")); err.status = res.status; throw err; }
+    if (!res.ok) {
+      const msg = (json && json.error) ? json.error : (res.status === 401 ? "로그인이 필요해요." : ("요청을 처리하지 못했어요. (HTTP " + res.status + ")"));
+      const err = new Error(msg); err.status = res.status; throw err;
+    }
     return json;
   }
+  function resetSessionState() {
+    authToken = ""; sessionRole = ""; defaultTabFromServer = "";
+    currentUser = null; state = emptyAppState();
+    activeTab = ""; activeCoach = "coach_lee"; activeRoom = "main"; scheduleView = "week";
+    calData = null; calCacheKey = ""; inspectorSel = null; inspectorItem = null; inspectorCol = null; inspectorTime = null; inspectorPinned = false;
+    extendTargetId = null; settlementData = null; scheduleMismatch = null;
+  }
+  function wipeDynamicViews() {
+    const ids = ["appTabs", "adminSwitch", "memberHomeCards", "memberPass", "myChanges", "consoleMemberSummary", "consoleMismatchList", "consoleMemberList", "consoleAlertList", "consoleRecentList", "consoleClubSummary", "settleTotals", "settleCoachCards", "settleRolloverInfo", "renewalAlertList", "mismatchAlertList", "adminChangeList", "noticeList", "pollList", "ledgerList", "duesList", "roomMembersList", "memberList", "priceRefList", "bottomNav", "weekTable", "calendarGrid", "cmdResult"];
+    ids.forEach(id => { const n = $(id); if (n) clearNode(n); });
+    clearInspector();
+    const cr = $("cmdResult"); if (cr) cr.classList.add("hide");
+  }
+  function handleSessionExpired(msg) {
+    removeAuthToken();
+    resetSessionState();
+    authBootState = "idle";
+    wipeDynamicViews();
+    renderApp();
+    showErr("loginErr", msg && msg !== "로그인이 필요해요." ? msg : "로그인이 만료됐어요. 다시 로그인해 주세요.");
+  }
   async function api(path, method = "GET", body = null) {
-    if (syncMode() === "cloud") {
-      const b = body || {};
-      if (String(path).indexOf("api/club/vote") === 0 && !cloudKey() && currentUser) {
-        const pin = sessionStorage.getItem("gtl_pin") || "";
-        if (pin && !b.pin) b.pin = pin;
-      }
-      try {
-        const res = await cloudRequest(path, method, method === "GET" ? null : b);
-        cloudOnline = true; updateSyncBadge();
-        return res;
-      } catch (e) {
-        if (e && e.isNetwork) {
-          cloudOnline = false; updateSyncBadge();
-          toast("☁️ 클라우드 연결 실패 — 오프라인 캐시로 처리합니다");
-          if (String(path).indexOf("api/load") === 0) {
-            const params = new URLSearchParams(String(path).split("?")[1] || "");
-            return fetchSnapshot(params.get("week") || DEFAULT_WEEK, params.get("user_id") || (currentUser && currentUser.id) || null);
-          }
-          return localApi(path, method, body);
-        }
-        throw e;
-      }
+    try {
+      return await serverRequest(path, method, body);
+    } catch (e) {
+      if (e && e.status === 401) handleSessionExpired(e.message);
+      throw e;
     }
-    return localApi(path, method, body);
+  }
+  function applySnapshot(snap) {
+    if (!snap || typeof snap !== "object") return;
+    state = snap;
+    DB = Object.assign(emptyDB(), { classes: snap.classes || [] });
+    if (snap.week_start) currentWeek = snap.week_start;
+    if (!calMonth) calMonth = todayISO().slice(0, 7);
   }
 
   function renderQuickLogin() {
-    const box = $("quickList"); clearNode(box);
+    const box = $("quickList"); if (!box) return;
+    clearNode(box);
     const roster = (state.quick_accounts && state.quick_accounts.length) ? state.quick_accounts : (state.users || []);
     roster.filter(u => u.role === "admin" || u.is_sample || (u.phone_last4 && String(u.phone_last4).length === 4)).forEach(u => {
       const btn = el("button", "quick-btn"); btn.type = "button";
@@ -2714,17 +2793,33 @@
 
   async function doLogin() {
     showErr("loginErr", "");
+    const nameEl = $("loginName"), pinEl = $("loginPin");
+    const name = nameEl.value.trim(), pin = pinEl.value.trim();
+    if (!name || !pin) { showErr("loginErr", "이름과 간편번호를 입력해 주세요."); return; }
+    const btn = $("loginSubmit"); btn.disabled = true; btn.textContent = "로그인 중…";
     try {
-      const res = await api("api/login", "POST", { name: $("loginName").value.trim(), pin: $("loginPin").value.trim(), week: currentWeek });
-      currentUser = res.user; state = res.data;
-      sessionStorage.setItem("gtl_user_id", currentUser.id);
-      sessionStorage.setItem("gtl_pin", $("loginPin").value.trim());
-      activeTab = defaultTabFor(currentUser);
-      activeRoom = (currentUser.active_rooms && currentUser.active_rooms[0]) || "main";
-      if (currentUser.role !== "admin") activeCoach = coachOfUser(currentUser);
-      scheduleView = "week";
-      renderApp();
-    } catch (e) { showErr("loginErr", e.message); }
+      const res = await serverRequest("api/login", "POST", { name: name, pin: pin, week: currentWeek || DEFAULT_WEEK }, "");
+      if (!res || !res.token) throw new Error("로그인 응답을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.");
+      authToken = res.token; saveAuthToken(authToken);
+      sessionRole = res.role || ""; defaultTabFromServer = res.default_tab || "";
+      currentUser = res.user || null;
+      pinEl.value = ""; /* 간편번호(PIN)는 어떤 저장소에도 남기지 않는다 */
+      applySnapshot(res.data);
+      enterAppAfterAuth();
+    } catch (e) {
+      showErr("loginErr", (e && e.message) ? e.message : "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally { btn.disabled = false; btn.textContent = "로그인"; }
+  }
+
+  function enterAppAfterAuth() {
+    try { sessionStorage.removeItem("gtl_pin"); sessionStorage.removeItem("gtl_user_id"); } catch (e) { /* ignore */ }
+    activeTab = defaultTabFor(currentUser);
+    if (["home", "schedule", "club", "notices"].indexOf(activeTab) === -1) activeTab = defaultTabFor(currentUser) || "schedule";
+    activeRoom = (currentUser && currentUser.active_rooms && currentUser.active_rooms[0]) || "main";
+    if (currentUser && currentUser.role !== "admin") activeCoach = coachOfUser(currentUser);
+    scheduleView = "week";
+    document.querySelectorAll(".modal-bg.open").forEach(m => m.classList.remove("open"));
+    renderApp();
   }
 
   function renderTabs() {
@@ -2885,7 +2980,7 @@
       } else {
         const b = el("button", "btn btn-lime btn-sm", "확인했어요"); b.type = "button";
         b.addEventListener("click", async () => {
-          try { const res = await api("api/notices/ack", "POST", { user_id: currentUser.id, notice_id: n.id, week: currentWeek }); state = res.data; renderApp(); toast(res.message || "확인 완료!"); }
+          try { const res = await api("api/notices/ack", "POST", { user_id: currentUser.id, notice_id: n.id, week: currentWeek }); applySnapshot(res.data); renderApp(); toast(res.message || "확인 완료!"); }
           catch (e) { toast(e.message); }
         });
         foot.appendChild(b);
@@ -2906,75 +3001,153 @@
     return item.kind === "regular" || item.kind === "group" || item.kind === "makeup" || item.kind === "cancel_once";
   }
 
-  function buildGridTable(tableEl, slots, cols) {
-    clearNode(tableEl);
-    const thead = el("thead");
-    const tr = el("tr");
-    tr.appendChild(el("th", "", "시간"));
-    cols.forEach(c => {
-      const th = el("th", c.holiday ? "hol" : "", c.day_name + " (" + c.short_date + ")");
-      tr.appendChild(th);
-    });
-    thead.appendChild(tr); tableEl.appendChild(thead);
-
-    const tbody = el("tbody");
-    slots.forEach(t => {
-      const row = el("tr");
-      row.appendChild(el("td", "tcol mono", t));
-      cols.forEach(c => {
-        const cell = (c.cells && c.cells[t]) || { items: [], conflict: false, pending: false };
-        const td = el("td", "slot" + (cell.conflict || cell.pending ? " warn-bd" : ""));
-        cell.items.forEach(item => {
-          const inspectable = isInspectableItem(item);
-          const p = el("div", "pill " + item.kind + (inspectable ? " inspectable" : ""));
-          p.appendChild(document.createTextNode(item.label));
-          const info = item.info;
-          if (item.kind === "family" && item.capacity) {
-            // v8: 부모+아이 슬롯 — 팀 정원 카운트만 (팀 이름·결제 상태는 관리자 인스펙터에서만)
-            p.appendChild(el("span", "pill-sess" + (item.capacity.full ? " full" : ""), item.capacity.short_label || item.capacity.label));
-          } else if (item.redacted) {
-            // 다른 회원 수업 — '수업 있음(예약됨)'만 표시
-          } else if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
-            const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
-            p.appendChild(el("span", cls, "잔여 " + info.remaining_sessions));
-          } else if (info && info.registered && info.cycle_no !== null && info.cycle_no !== undefined && info.cycle_size) {
-            const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
-            p.appendChild(el("span", cls, info.cycle_no + "/" + info.cycle_size + "회차"));
-          }
-          if (item.note) p.title = item.note;
-          if (inspectable) {
-            p.tabIndex = 0;
-            p.setAttribute("role", "button");
-            if (inspectorSel && inspectorSel.coach === activeCoach && inspectorSel.date === c.date_iso && inspectorSel.time === t && inspectorSel.label === item.label) p.classList.add("sel");
-            p.addEventListener("mouseenter", () => selectSlot(c, t, item, p, true));
-            p.addEventListener("focus", () => selectSlot(c, t, item, p, true));
-            p.addEventListener("click", (ev) => { ev.stopPropagation(); selectSlot(c, t, item, p, false); });
-            p.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectSlot(c, t, item, p); } });
-          }
-          td.appendChild(p);
-        });
-        td.addEventListener("click", () => {
-          if (c.holiday) { toast(c.date_iso + "은 " + c.holiday + "입니다."); return; }
-          const isFam = cell.items.some(x => x.kind === "family");
-          const famCap = isFam ? ((cell.items.find(x => x.capacity) || {}).capacity || null) : null;
-          if (isSuperAdmin()) { openMakeupModal(c.date_iso, c.day_name, t, ""); return; }
-          if (isMemberUser()) {
-            if (isFam) {
-              if (famCap && famCap.remaining_seats > 0) { openMakeupModal(c.date_iso, c.day_name, t, currentUser.name); return; }
-              toast(famCap ? famCap.label : "마감된 시간이에요.");
-              return;
-            }
-            const active = cell.items.filter(x => x.kind !== "holiday" && x.kind !== "lunch" && x.kind !== "cancel_once");
-            if (!active.length) { openMakeupModal(c.date_iso, c.day_name, t, currentUser.name); return; }
-            toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 보강을 신청해 주세요.");
-            return;
-          }
-          toast(SUPER_ONLY_ERROR);
-        });
-        row.appendChild(td);
+  /* =====================================================================
+     v9: 휴대폰 한 화면 9열 전체 시간표 [시간|월화수목금|시간|토일]
+     - 왼쪽: 평일 시간 컬럼 + 월~금 5열 / 오른쪽: 주말 시간 컬럼 + 토·일 2열
+     - 하헌범 코치: 평일 06:40~22:20(마지막 슬롯 22:00) / 주말 06:40~17:00
+     ===================================================================== */
+  const HA_WEEKDAY_START = "06:40";
+  const HA_WEEKDAY_LAST = "22:00";
+  const HA_WEEKEND_LAST = "17:00";
+  function slotRangeSlots(start, end) {
+    function toMin(t) { const p = String(t).split(":"); return Number(p[0]) * 60 + Number(p[1]); }
+    const out = [];
+    for (let m = toMin(start); m <= toMin(end); m += 20) out.push(pad2(Math.floor(m / 60)) + ":" + pad2(m % 60));
+    return out;
+  }
+  function computeSlotsForCoach(grid, coachId) {
+    const cols = (grid && grid.columns) || [];
+    let wd = ((grid && grid.weekday_slots) || []).slice();
+    let we = ((grid && grid.weekend_slots) || []).slice();
+    if (!wd.length) wd = WEEKDAY_SLOTS.slice();
+    if (!we.length) we = WEEKEND_SLOTS.slice();
+    if (coachId === "coach_ha") {
+      wd = slotRangeSlots(HA_WEEKDAY_START, HA_WEEKDAY_LAST);
+      we = slotRangeSlots(HA_WEEKDAY_START, HA_WEEKEND_LAST);
+    }
+    /* DB(서버)에 등록된 수업 시간이 기본 범위 밖에 있으면 빠짐없이 포함 */
+    cols.forEach((c, idx) => {
+      Object.keys(c.cells || {}).forEach(t => {
+        const items = (c.cells[t] && c.cells[t].items) || [];
+        const hasLesson = items.some(x => x.kind && x.kind !== "holiday" && x.kind !== "lunch");
+        if (!hasLesson) return;
+        const list = idx < 5 ? wd : we;
+        if (list.indexOf(t) === -1) list.push(t);
       });
-      tbody.appendChild(row);
     });
+    wd.sort(); we.sort();
+    if (coachId === "coach_ha") {
+      /* 하헌범 코치는 최소 시작 시각이 무조건 06:40 */
+      if (!wd.length || wd[0] !== HA_WEEKDAY_START) wd = slotRangeSlots(HA_WEEKDAY_START, wd.length ? wd[wd.length - 1] : HA_WEEKDAY_LAST);
+      if (!we.length || we[0] !== HA_WEEKDAY_START) we = slotRangeSlots(HA_WEEKDAY_START, we.length ? we[we.length - 1] : HA_WEEKEND_LAST);
+    }
+    return { weekday: wd, weekend: we };
+  }
+  function shortDayNum(c) {
+    const sd = String((c && c.short_date) || "");
+    const parts = sd.split("/");
+    return parts.length > 1 ? parts[1] : sd;
+  }
+  function buildWeekCell(col, t) {
+    const cell = (col && col.cells && col.cells[t]) || { items: [], conflict: false, pending: false };
+    const td = el("td", "slot" + (cell.conflict || cell.pending ? " warn-bd" : ""));
+    (cell.items || []).forEach(item => {
+      const inspectable = isInspectableItem(item);
+      const p = el("div", "pill " + item.kind + (inspectable ? " inspectable" : ""));
+      const isFamilyKind = item.kind === "family" || item.kind === "parent_child";
+      p.appendChild(document.createTextNode(isFamilyKind ? (String(item.label || "부모+아이").split(" · ")[0] || "부모+아이") : item.label));
+      if (item.duration === 40 && item.kind !== "holiday" && item.kind !== "lunch") p.appendChild(el("span", "pill-dur", "40분"));
+      const info = item.info;
+      if (item.kind === "family" && item.capacity) {
+        p.appendChild(el("span", "pill-sess" + (item.capacity.full ? " full" : ""), item.capacity.short_label || item.capacity.label));
+      } else if (item.redacted) {
+        /* 다른 회원 수업 — 서버가 '수업 있음(예약됨)'으로 가려서 내려줌 */
+      } else if (info && info.registered && info.remaining_sessions !== null && info.remaining_sessions !== undefined) {
+        const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
+        p.appendChild(el("span", cls, "잔여 " + info.remaining_sessions));
+      } else if (info && info.registered && info.cycle_no !== null && info.cycle_no !== undefined && info.cycle_size) {
+        const cls = "pill-sess" + (info.alert === "red" ? " red" : (info.alert === "amber" ? " amber" : ""));
+        p.appendChild(el("span", cls, info.cycle_no + "/" + info.cycle_size + "회차"));
+      }
+      if (item.note) p.title = item.note;
+      if (inspectable) {
+        p.tabIndex = 0;
+        p.setAttribute("role", "button");
+        if (inspectorSel && inspectorSel.coach === activeCoach && inspectorSel.date === col.date_iso && inspectorSel.time === t && inspectorSel.label === item.label) p.classList.add("sel");
+        p.addEventListener("mouseenter", () => selectSlot(col, t, item, p, true));
+        p.addEventListener("focus", () => selectSlot(col, t, item, p, true));
+        p.addEventListener("click", (ev) => { ev.stopPropagation(); selectSlot(col, t, item, p, false); });
+        p.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectSlot(col, t, item, p); } });
+      }
+      td.appendChild(p);
+    });
+    td.addEventListener("click", () => {
+      if (col.holiday) { toast(col.date_iso + "은 " + col.holiday + "입니다."); return; }
+      const isFam = (cell.items || []).some(x => x.kind === "family" || x.kind === "parent_child");
+      const famCap = isFam ? ((cell.items.find(x => x.capacity) || {}).capacity || null) : null;
+      if (isSuperAdmin()) { openMakeupModal(col.date_iso, col.day_name, t, ""); return; }
+      if (isMemberUser()) {
+        if (isFam) {
+          if (famCap && famCap.remaining_seats > 0) { openMakeupModal(col.date_iso, col.day_name, t, currentUser.name); return; }
+          toast(famCap ? famCap.label : "마감된 시간이에요.");
+          return;
+        }
+        const active = (cell.items || []).filter(x => x.kind !== "holiday" && x.kind !== "lunch" && x.kind !== "cancel_once");
+        if (!active.length) { openMakeupModal(col.date_iso, col.day_name, t, currentUser.name); return; }
+        toast("이미 수업이 있는 시간이에요. 빈 칸을 눌러 보강을 신청해 주세요.");
+        return;
+      }
+      toast(SUPER_ONLY_ERROR);
+    });
+    return td;
+  }
+  function buildWeekTable(tableEl, slots, cols) {
+    clearNode(tableEl);
+    const wdSlots = slots.weekday || [], weSlots = slots.weekend || [];
+    const rowCount = Math.max(wdSlots.length, weSlots.length, 1);
+    const allCols = cols || [];
+    /* colgroup: 시간 컬럼 2개만 폭 지정(9% / 9%) → 나머지 7개 요일 컬럼이 82%를 균등 분배 */
+    const cg = el("colgroup");
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement("col");
+      if (i === 0 || i === 6) c.className = "c-time";
+      cg.appendChild(c);
+    }
+    tableEl.appendChild(cg);
+    const thead = el("thead");
+    const trh = el("tr");
+    trh.appendChild(el("th", "tcol", "시간"));
+    for (let d = 0; d < 5; d++) {
+      const c = allCols[d];
+      const cls = c && c.holiday ? "hol" : "";
+      trh.appendChild(el("th", cls, c ? (c.day_name + " " + shortDayNum(c)) : ""));
+    }
+    trh.appendChild(el("th", "tcol sep", "시간"));
+    for (let d = 5; d < 7; d++) {
+      const c = allCols[d];
+      const cls = c && c.holiday ? "hol" : "";
+      trh.appendChild(el("th", cls, c ? (c.day_name + " " + shortDayNum(c)) : ""));
+    }
+    thead.appendChild(trh); tableEl.appendChild(thead);
+    const tbody = el("tbody");
+    for (let i = 0; i < rowCount; i++) {
+      const tr = el("tr");
+      const wt = wdSlots[i] || "";
+      tr.appendChild(el("td", "tcol mono", wt));
+      for (let d = 0; d < 5; d++) {
+        const c = allCols[d];
+        if (!wt || !c) tr.appendChild(el("td", "slot na"));
+        else tr.appendChild(buildWeekCell(c, wt));
+      }
+      const et = weSlots[i] || "";
+      tr.appendChild(el("td", "tcol sep mono", et));
+      for (let d = 5; d < 7; d++) {
+        const c = allCols[d];
+        if (!et || !c) tr.appendChild(el("td", "slot na"));
+        else tr.appendChild(buildWeekCell(c, et));
+      }
+      tbody.appendChild(tr);
+    }
     tableEl.appendChild(tbody);
   }
 
@@ -3205,7 +3378,7 @@
     const note = $("coachEmptyNote");
     if (activeCoach === "coach_ha" && !mem) {
       note.classList.remove("hide");
-      note.textContent = "하헌범 코치 시간표는 이광성 코치와 완전히 분리되어 있어요. 실제 일정표를 주시면 바로 채워 넣을게요! (지금은 빈 칸을 눌러 보강 테스트 가능)";
+      note.textContent = "하헌범 코치 시간표 · 오전 06:40부터 모든 시간대 표시 (등록된 수업이 없는 칸은 빈 칸)";
     } else note.classList.add("hide");
     const lock = $("scheduleLockNote");
     if (!isSuperAdmin()) {
@@ -3216,8 +3389,8 @@
     } else lock.classList.add("hide");
     $("cmdBar").classList.toggle("hide", !isSuperAdmin() || isMonth);
     if (isMonth) { renderCalendar(); loadCalendar(); return; }
-    buildGridTable($("weekdayTable"), grid.weekday_slots || [], (grid.columns || []).slice(0, 5));
-    buildGridTable($("weekendTable"), grid.weekend_slots || [], (grid.columns || []).slice(5, 7));
+    const slots = computeSlotsForCoach(grid, activeCoach);
+    buildWeekTable($("weekTable"), slots, grid.columns || []);
     restoreInspector();
   }
 
@@ -3240,7 +3413,7 @@
     const key = currentUser.id + "|" + activeCoach + "|" + r.from + "|" + r.to;
     if (calCacheKey === key) return;
     try {
-      const q = "api/calendar?from=" + r.from + "&to=" + r.to + "&coach_id=" + activeCoach + "&user_id=" + encodeURIComponent(currentUser.id);
+      const q = "api/calendar?from=" + r.from + "&to=" + r.to + "&coach_id=" + activeCoach;
       const res = await api(q);
       if (key === currentUser.id + "|" + activeCoach + "|" + monthRange(calMonth).from + "|" + monthRange(calMonth).to) { calData = res; calCacheKey = key; }
       renderCalendar();
@@ -3354,7 +3527,7 @@
       if (isSuperAdmin() && !h.undone && h.undo_payload) {
         const uBtn = el("button", "btn btn-soft btn-sm", "되돌리기"); uBtn.type = "button";
         uBtn.addEventListener("click", async () => {
-          try { const res = await api("api/admin/undo", "POST", { admin_id: currentUser.id, history_id: h.id, week: currentWeek }); state = res.data; renderApp(); toast("이전 상태로 되돌렸어요."); }
+          try { const res = await api("api/admin/undo", "POST", { admin_id: currentUser.id, history_id: h.id, week: currentWeek }); applySnapshot(res.data); renderApp(); toast("이전 상태로 되돌렸어요."); }
           catch (e) { toast(e.message); }
         });
         btns.appendChild(uBtn);
@@ -3362,7 +3535,7 @@
       if (!isRead) {
         const b = el("button", "btn btn-navy btn-sm", "확인"); b.type = "button";
         b.addEventListener("click", async () => {
-          try { const res = await api("api/admin/mark-read", "POST", { admin_id: currentUser.id, change_id: h.id, week: currentWeek }); state = res.data; renderApp(); }
+          try { const res = await api("api/admin/mark-read", "POST", { admin_id: currentUser.id, change_id: h.id, week: currentWeek }); applySnapshot(res.data); renderApp(); }
           catch (e) { toast(e.message); }
         });
         btns.appendChild(b);
@@ -3414,7 +3587,7 @@
       card.appendChild(top); card.appendChild(el("div", "poll-sub", opt.time_label + (opt.rule_note ? " · " + opt.rule_note : "")));
       card.appendChild(el("div", "poll-voters", "참석자: " + (voters.length ? voters.map(v => v.user_name).join(", ") : "아직 투표 없음")));
       card.addEventListener("click", async () => {
-        try { const res = await api("api/club/vote", "POST", { user_id: u.id, room: activeRoom, option_id: opt.id, week: currentWeek }); state = res.data; renderApp(); toast("투표 완료!"); }
+        try { const res = await api("api/club/vote", "POST", { user_id: u.id, room: activeRoom, option_id: opt.id, week: currentWeek }); applySnapshot(res.data); renderApp(); toast("투표 완료!"); }
         catch (e) { toast(e.message); }
       });
       pollBox.appendChild(card);
@@ -3444,7 +3617,7 @@
       if (isAdmin) {
         const b = el("button", "btn btn-sm " + (d.paid ? "btn-soft" : "btn-lime"), d.paid ? "납부 완료" : "납부 확인"); b.type = "button";
         b.addEventListener("click", async () => {
-          try { const res = await api("api/club/dues/toggle", "POST", { admin_id: u.id, room: activeRoom, user_id: d.user_id, week: currentWeek }); state = res.data; renderApp(); }
+          try { const res = await api("api/club/dues/toggle", "POST", { admin_id: u.id, room: activeRoom, user_id: d.user_id, week: currentWeek }); applySnapshot(res.data); renderApp(); }
           catch (e) { toast(e.message); }
         });
         r.appendChild(b);
@@ -3538,15 +3711,8 @@
   }
 
   function switchAdmin(id) {
-    if (!isAdminUser() || id === currentUser.id) return;
-    const u = (state.users || []).find(x => x.id === id);
-    if (!u || u.role !== "admin") return;
-    currentUser = u;
-    sessionStorage.setItem("gtl_user_id", currentUser.id);
-    activeRoom = (currentUser.active_rooms && currentUser.active_rooms[0]) || "main";
-    document.querySelectorAll(".modal-bg.open").forEach(m => m.classList.remove("open"));
-    renderApp();
-    toast(u.name + " 관리자 시점으로 전환했어요" + (u.id === "admin_choi" ? " (클럽 총괄)" : " (전체 관리)"));
+    if (!isAdminUser() || !currentUser || id === currentUser.id) return;
+    toast("다른 관리자 계정으로 바꾸려면 로그아웃 후 다시 로그인해 주세요.");
   }
 
   function consoleFilterDefs() {
@@ -3616,7 +3782,7 @@
                 fixed_slot: u.fixed_slot || "", coach: u.coach || "이광성 코치", makeup_left: u.makeup_left,
                 pause_status: u.pause_status || "active", pause_note: u.pause_note || "", week: currentWeek
               });
-              state = res.data; renderApp(); toast(u.name + "님 연장 여부를 '" + lab + "'로 저장했어요.");
+              applySnapshot(res.data); renderApp(); toast(u.name + "님 연장 여부를 '" + lab + "'로 저장했어요.");
             } catch (e) { toast(e.message); }
           });
           seg.appendChild(b);
@@ -3796,7 +3962,7 @@
       if (superAdmin && !h.undone && h.undo_payload) {
         const uBtn = el("button", "btn btn-soft btn-sm", "되돌리기"); uBtn.type = "button";
         uBtn.addEventListener("click", async () => {
-          try { const res = await api("api/admin/undo", "POST", { admin_id: currentUser.id, history_id: h.id, week: currentWeek }); state = res.data; renderApp(); toast("이전 상태로 되돌렸어요."); }
+          try { const res = await api("api/admin/undo", "POST", { admin_id: currentUser.id, history_id: h.id, week: currentWeek }); applySnapshot(res.data); renderApp(); toast("이전 상태로 되돌렸어요."); }
           catch (e) { toast(e.message); }
         });
         meta.appendChild(uBtn);
@@ -3940,10 +4106,16 @@
 
   function renderApp() {
     if (!currentUser) {
-      $("viewLogin").classList.remove("hide"); $("viewApp").classList.add("hide"); $("logoutBtn").classList.add("hide");
+      $("viewApp").classList.add("hide"); $("logoutBtn").classList.add("hide");
       $("adminSwitchWrap").classList.add("hide");
-      $("topSub").textContent = "코치별 레슨 · 클럽 · 관리자 시스템"; renderQuickLogin(); return;
+      $("topSub").textContent = "코치별 레슨 · 클럽 · 관리자 시스템";
+      const checking = authBootState === "checking" || authBootState === "error";
+      $("viewAuthLoading").classList.toggle("hide", !checking);
+      $("viewLogin").classList.toggle("hide", checking);
+      if (checking) { renderAuthLoadingUi(); return; }
+      renderQuickLogin(); return;
     }
+    $("viewAuthLoading").classList.add("hide");
     $("viewLogin").classList.add("hide"); $("viewApp").classList.remove("hide"); $("logoutBtn").classList.remove("hide");
     $("topSub").textContent = currentUser.name + " · " + (currentUser.role === "admin" ? (currentUser.id === "admin_choi" ? "관리자 · 클럽 총괄 (클럽방 전용 권한)" : "관리자 · 전체 관리") : "회원");
     renderAdminSwitch();
@@ -3963,14 +4135,18 @@
 
   $("loginSubmit").addEventListener("click", doLogin);
   $("loginPin").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
-  $("logoutBtn").addEventListener("click", () => { currentUser = null; sessionStorage.removeItem("gtl_user_id"); renderApp(); });
+  $("logoutBtn").addEventListener("click", doLogout);
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).classList.remove("open")));
   document.querySelectorAll("#coachTabs .tab").forEach(b => b.addEventListener("click", () => { activeCoach = b.dataset.coach; renderSchedule(); }));
   document.querySelectorAll("#roomTabs .tab").forEach(b => b.addEventListener("click", () => { activeRoom = b.dataset.room; renderClub(); }));
 
   async function loadWeek(newWeek) {
     currentWeek = newWeek;
-    try { state = await api("api/load?week=" + encodeURIComponent(currentWeek) + (currentUser ? "&user_id=" + encodeURIComponent(currentUser.id) : "")); renderSchedule(); } catch (e) { toast(e.message); }
+    try {
+      const snap = await api("api/load?week=" + encodeURIComponent(currentWeek));
+      applySnapshot(snap);
+      renderSchedule();
+    } catch (e) { if (!(e && e.status === 401)) toast(e.message); }
   }
 
   /* ===== v8: 월간 달력 / 공지 컨트롤 ===== */
@@ -3988,18 +4164,19 @@
         title: $("noticeTitle").value.trim(), body: $("noticeBody").value.trim(),
         target_scope: $("noticeScope").value, target_day: $("noticeDay").value, week: currentWeek
       });
-      state = res.data; $("noticeTitle").value = ""; $("noticeBody").value = "";
+      applySnapshot(res.data); $("noticeTitle").value = ""; $("noticeBody").value = "";
       renderApp(); toast(res.message || "공지 발송 완료!");
     } catch (e) { showErr("noticeErr", e.message); }
   });
   $("prevWeekBtn").addEventListener("click", () => loadWeek(shiftWeek(currentWeek, -7)));
   $("nextWeekBtn").addEventListener("click", () => loadWeek(shiftWeek(currentWeek, 7)));
+  $("thisWeekBtn").addEventListener("click", () => loadWeek(dateToISO(mondayOf(todayISO()))));
 
   $("cmdSendBtn").addEventListener("click", async () => {
     const text = $("cmdInput").value.trim(); if (!text) return;
     try {
       const res = await api("api/schedule/command", "POST", { admin_id: currentUser.id, text, coach_id: activeCoach, changed_by: currentUser.name, week: currentWeek });
-      state = res.data; $("cmdInput").value = "";
+      applySnapshot(res.data); $("cmdInput").value = "";
       $("cmdResult").textContent = res.message; $("cmdResult").classList.remove("hide");
       renderApp(); toast("반영 완료!");
     } catch (e) { $("cmdResult").textContent = "확인 필요: " + e.message; $("cmdResult").classList.remove("hide"); }
@@ -4016,12 +4193,12 @@
         override_reason: $("mkOverride") ? $("mkOverride").value.trim() : "",
         reason: $("mkReason").value.trim(), changed_by: currentUser.name, week: currentWeek
       });
-      state = res.data; $("modalMakeup").classList.remove("open"); renderApp(); toast(res.message);
+      applySnapshot(res.data); $("modalMakeup").classList.remove("open"); renderApp(); toast(res.message);
     } catch (e) { showErr("mkErr", e.message); }
   });
 
   $("markAllReadBtn").addEventListener("click", async () => {
-    try { const res = await api("api/admin/mark-read", "POST", { admin_id: currentUser.id, change_id: "all", week: currentWeek }); state = res.data; renderApp(); toast("모두 확인 처리했어요."); }
+    try { const res = await api("api/admin/mark-read", "POST", { admin_id: currentUser.id, change_id: "all", week: currentWeek }); applySnapshot(res.data); renderApp(); toast("모두 확인 처리했어요."); }
     catch (e) { toast(e.message); }
   });
   $("openAddMemberBtn").addEventListener("click", () => openMemberModal(null));
@@ -4037,7 +4214,7 @@
         coach: $("mCoach").value.trim(), makeup_left: Number($("mMakeup").value),
         pause_status: $("mPause").value, pause_note: $("mPauseNote").value.trim(), week: currentWeek
       });
-      state = res.data; $("modalMember").classList.remove("open"); renderApp(); toast("회원 정보가 저장됐어요.");
+      applySnapshot(res.data); $("modalMember").classList.remove("open"); renderApp(); toast("회원 정보가 저장됐어요.");
     } catch (e) { showErr("memberErr", e.message); }
   });
   $("openLedgerBtn").addEventListener("click", () => {
@@ -4048,7 +4225,7 @@
     showErr("ledgerErr", "");
     try {
       const res = await api("api/club/ledger/add", "POST", { admin_id: currentUser.id, room: activeRoom, kind: $("lKind").value, amount: Number($("lAmount").value), title: $("lTitle").value.trim(), memo: $("lMemo").value.trim(), week: currentWeek });
-      state = res.data; $("modalLedger").classList.remove("open"); renderApp(); toast("입출금 내역을 추가했어요.");
+      applySnapshot(res.data); $("modalLedger").classList.remove("open"); renderApp(); toast("입출금 내역을 추가했어요.");
     } catch (e) { showErr("ledgerErr", e.message); }
   });
 
@@ -4060,7 +4237,7 @@
         admin_id: currentUser.id, user_id: extendTargetId,
         payment_date: $("extPayment").value, note: $("extNote").value.trim(), week: currentWeek
       });
-      state = res.data; $("modalExtend").classList.remove("open"); extendTargetId = null;
+      applySnapshot(res.data); $("modalExtend").classList.remove("open"); extendTargetId = null;
       renderApp(); toast(res.message);
     } catch (e) { showErr("extErr", e.message); }
   });
@@ -4094,63 +4271,76 @@
     } catch (e) { toast(e.message); }
   });
 
-  /* ---- v7: 클라우드 동기화 모달 ---- */
-  function openSyncModal() {
-    showErr("syncErr", "");
-    $("syncStatusBox").textContent = "현재 상태: " + (syncMode() === "cloud" ? (cloudOnline ? "☁️ 실시간 연결 중" : "⚠️ 클라우드 연결 끊김 — 오프라인 캐시 사용 중") : "📴 오프라인 캐시 (이 기기 저장소)") + " · 저장된 관리자 키: " + (cloudKey() ? "있음(이 기기에만 저장)" : "없음");
-    $("syncKey").value = "";
-    $("modalSync").classList.add("open");
+  /* ---- v9: 세션 로그인 · 자동 로그인 · 로그아웃 (Cloudflare v8.2.0) ---- */
+  function renderAuthLoadingUi() {
+    const checking = authBootState === "checking";
+    $("authSpin").classList.toggle("hide", !checking);
+    $("authLoadingTitle").textContent = checking ? "자동 로그인 확인 중…" : "서버에 연결하지 못했어요";
+    $("authLoadingMsg").textContent = checking ? "골든테니스라운지 서버와 연결해 로그인 상태를 확인하고 있어요." : (authBootError || "인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
+    $("authRetryBtn").classList.toggle("hide", checking);
+    $("authToLoginBtn").classList.toggle("hide", checking);
   }
-  $("syncBadge").addEventListener("click", openSyncModal);
-  $("syncCloudBtn").addEventListener("click", async () => {
-    showErr("syncErr", "");
-    const k = $("syncKey").value.trim();
-    try {
-      if (k) localStorage.setItem(CLOUD_KEY_KEY, k);
-      setSyncMode("cloud");
-      const snap = await cloudRequest("api/load?week=" + encodeURIComponent(currentWeek || "2027-01-04"), "GET", null);
-      if (snap && Array.isArray(snap.users)) { state = snap; currentWeek = state.week_start || currentWeek; }
-      cloudOnline = true; updateSyncBadge();
-      $("modalSync").classList.remove("open");
-      renderApp(); toast("☁️ 클라우드 실시간 연결을 켰어요");
-    } catch (e) {
-      cloudOnline = false; updateSyncBadge();
-      setSyncMode("offline");
-      showErr("syncErr", "연결에 실패해 오프라인 캐시로 두었어요: " + e.message);
-    }
+  $("authRetryBtn").addEventListener("click", () => {
+    const tok = storedAuthToken();
+    if (tok) tryAutoLogin(tok);
+    else { authBootState = "idle"; renderApp(); }
   });
-  $("syncOfflineBtn").addEventListener("click", () => {
-    setSyncMode("offline"); updateSyncBadge();
-    $("modalSync").classList.remove("open");
-    toast("📴 오프라인 캐시 모드로 전환했어요");
-    renderApp();
+  $("authToLoginBtn").addEventListener("click", () => {
+    removeAuthToken(); resetSessionState(); authBootState = "idle"; wipeDynamicViews(); renderApp(); showErr("loginErr", "");
   });
 
-  (async function init() {
-    try {
-      DB = await loadDB();
-    } catch (e) {
-      showErr("loginErr", "앱 데이터를 불러오지 못했어요. " + (e && e.message ? e.message : ""));
-      renderApp();
-      return;
+  async function doLogout() {
+    const tok = authToken || storedAuthToken();
+    if (tok) {
+      try { await serverRequest("api/logout", "POST", {}, tok); } catch (e) { /* 이미 만료·네트워크 문제라도 기기 세션은 지운다 */ }
     }
-    calMonth = todayISO().slice(0, 7);
-    const savedId = sessionStorage.getItem("gtl_user_id") || "";
-    // v8: 신원(회원/관리자)에 따라 권한별 스냅샷 — 회원은 본인 것만 + 다른 수업은 '수업 있음(예약됨)' 마스킹
-    state = fetchSnapshot(DEFAULT_WEEK, savedId || null);
-    if (syncMode() === "cloud") {
-      try {
-        const cloudSnap = await cloudRequest("api/load?week=" + encodeURIComponent(state.week_start || DEFAULT_WEEK) + (savedId ? "&user_id=" + encodeURIComponent(savedId) : ""), "GET", null);
-        if (cloudSnap && Array.isArray(cloudSnap.users)) { state = cloudSnap; cloudOnline = true; }
-      } catch (e) { cloudOnline = false; }
-    }
-    updateSyncBadge();
-    currentWeek = state.week_start || DEFAULT_WEEK;
-    if (savedId && state.users) {
-      const u = state.users.find(x => x.id === savedId);
-      if (u) { currentUser = u; activeTab = defaultTabFor(u); activeRoom = (u.active_rooms && u.active_rooms[0]) || "main"; if (u.role !== "admin") activeCoach = coachOfUser(u); }
-    }
+    removeAuthToken();
+    resetSessionState();
+    authBootState = "idle";
+    wipeDynamicViews();
+    $("loginPin").value = "";
+    $("logoutBtn").classList.add("hide");
     renderApp();
+    showErr("loginErr", "");
+    toast("로그아웃했어요.");
+  }
+
+  async function tryAutoLogin(tok) {
+    authBootState = "checking"; authBootError = "";
+    renderApp();
+    try {
+      const me = await serverRequest("api/me", "GET", null, tok);
+      const snap = await serverRequest("api/load?week=" + encodeURIComponent(currentWeek || DEFAULT_WEEK), "GET", null, tok);
+      authToken = tok;
+      sessionRole = me.role || "";
+      defaultTabFromServer = me.default_tab || "";
+      currentUser = me.user || null;
+      applySnapshot(snap);
+      authBootState = "idle";
+      enterAppAfterAuth();
+    } catch (e) {
+      if (e && e.status === 401) {
+        removeAuthToken();
+        resetSessionState();
+        authBootState = "idle";
+        wipeDynamicViews();
+        renderApp();
+        showErr("loginErr", "로그인이 만료됐어요. 다시 로그인해 주세요.");
+        return;
+      }
+      authBootState = "error";
+      authBootError = (e && e.message) ? e.message : "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+      renderApp();
+    }
+  }
+
+  (async function init() {
+    calMonth = todayISO().slice(0, 7);
+    clearLegacyLocalData();
+    renderApp();
+    const tok = storedAuthToken();
+    if (!tok) { authBootState = "idle"; return; }
+    await tryAutoLogin(tok);
   })();
 
   /* ---- PWA install (v8.1: 홈페이지 직접 설치 · ?install=1 자동 안내) ---- */
@@ -4237,12 +4427,6 @@
       try { history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ }
     }, 450);
   }
-
-  $("resetLocalBtn").addEventListener("click", () => {
-    if (!confirm("이 브라우저에 저장된 변경 내용을 모두 지우고 처음 상태로 되돌릴까요?")) return;
-    try { localStorage.removeItem(DB_KEY); } catch (e) { /* ignore */ }
-    location.reload();
-  });
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
