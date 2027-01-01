@@ -1,7 +1,7 @@
 {
  "meta": {
-  "exported_at": "2027-01-01 16:09:18",
-  "source": "sites/golden-tennis-admin/app.py :: init_db() (v4 mini-app seed)",
+  "exported_at": "2027-01-01 16:29:32",
+  "source": "sites/golden-tennis-admin/app.py :: init_db() (v5 mini-app seed)",
   "default_week_start": "2027-01-04",
   "schema": 1
  },
@@ -131,6 +131,10 @@
    "fixed_slot": null,
    "makeup_left": 0,
    "club_room": "both",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 0
   },
   {
@@ -147,6 +151,30 @@
    "fixed_slot": null,
    "makeup_left": 0,
    "club_room": "both",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
+   "is_sample": 0
+  },
+  {
+   "id": "admin_choi",
+   "name": "최유하",
+   "role": "admin",
+   "phone_last4": "2222",
+   "pin": "2222",
+   "class_id": null,
+   "term_weeks": 4,
+   "start_date": null,
+   "end_date": null,
+   "coach": "매니저",
+   "fixed_slot": null,
+   "makeup_left": 0,
+   "club_room": "both",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 0
   },
   {
@@ -163,6 +191,10 @@
    "fixed_slot": "화 17:00 · 목 17:20",
    "makeup_left": 2,
    "club_room": "main",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 0
   },
   {
@@ -179,6 +211,10 @@
    "fixed_slot": "월 20:00",
    "makeup_left": 2,
    "club_room": "main",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 0
   },
   {
@@ -190,12 +226,36 @@
    "class_id": "wd1_1",
    "term_weeks": 4,
    "start_date": "2027-01-05",
-   "end_date": "2027-02-02",
+   "end_date": "2027-01-08",
    "coach": "이광성 코치",
    "fixed_slot": "화 20:40",
    "makeup_left": 1,
    "club_room": "beginners",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 0
+  },
+  {
+   "id": "m_injury",
+   "name": "박수정 (부상 예시)",
+   "role": "member",
+   "phone_last4": "3333",
+   "pin": "3333",
+   "class_id": "wd1_2",
+   "term_weeks": 4,
+   "start_date": "2026-12-01",
+   "end_date": "2027-01-01",
+   "coach": "이광성 코치",
+   "fixed_slot": "월 17:40 · 목 19:00",
+   "makeup_left": 1,
+   "club_room": "main",
+   "pause_status": "injury",
+   "pause_note": "팔꿈치 부상 휴식 · 알림 일시중지",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
+   "is_sample": 1
   },
   {
    "id": "m_exp",
@@ -211,6 +271,10 @@
    "fixed_slot": "토 14:00",
    "makeup_left": 0,
    "club_room": "beginners",
+   "pause_status": "active",
+   "pause_note": "",
+   "alert_d7_sent": 0,
+   "alert_d0_sent": 0,
    "is_sample": 1
   }
  ],
@@ -1431,7 +1495,8 @@
    "undo_payload": null,
    "undone": 0,
    "read_by_lee": 0,
-   "read_by_ha": 0
+   "read_by_ha": 0,
+   "read_by_choi": 0
   }
  ],
  "club_ledger": [

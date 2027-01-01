@@ -259,7 +259,7 @@
     <div class="card">
       <h2>빠른 체험 계정</h2>
       <div class="quick-grid" id="quickList"></div>
-      <div class="note-box">임시 번호: 이광성 <strong>0779</strong> · 하헌범 <strong>1111</strong> · 예시 회원(휴대폰 뒷자리)</div>
+      <div class="note-box">임시 번호: 이광성 <strong>0779</strong> · 하헌범 <strong>1111</strong> · 최유하 <strong>2222</strong> · 예시 회원(휴대폰 뒷자리) · 클럽방 관리는 위 3명 전용</div>
     </div>
   </section>
 
@@ -310,6 +310,14 @@
 
     <!-- ADMIN ALERTS / HISTORY -->
     <div id="panelAdminAlerts" class="hide">
+      <div class="card">
+        <div class="card-head">
+          <h2>결제 만료 알림 대상 (D-7 · 마지막 날)</h2>
+          <span class="tag tag-navy">부상·휴회 자동 제외</span>
+        </div>
+        <div id="renewalAlertList"></div>
+        <div class="note-box">종료 <strong>7일 전 1회</strong> + <strong>마지막 수업날 1회</strong> 결제 안내가 발송되도록 설계했어요. 부상으로 쉬는 회원은 회원 수정에서 <strong>부상 휴회</strong>로 바꾸면 알림이 자동 중지돼요. (실제 문자/알림톡 발송은 클라우드 DB 연결 시 활성화)</div>
+      </div>
       <div class="card">
         <div class="card-head">
           <h2>변경 이력 · 알림</h2>
@@ -415,6 +423,10 @@
       <div class="field"><label for="mCoach">담당 코치</label><input id="mCoach" type="text" value="이광성 코치"></div>
     </div>
     <div class="row-2">
+      <div class="field"><label for="mPause">회원 상태 (부상·휴회 시 알림 중지)</label><select id="mPause"><option value="active">정상 수강</option><option value="injury">부상 휴회 (알림 중지)</option><option value="paused">일반 휴회 (알림 중지)</option></select></div>
+      <div class="field"><label for="mPauseNote">부상·휴회 메모</label><input id="mPauseNote" type="text" placeholder="예: 팔꿈치 부상 휴식"></div>
+    </div>
+    <div class="row-2">
       <button type="button" class="btn btn-soft" data-close="modalMember">취소</button>
       <button type="button" class="btn btn-navy" id="saveMemberBtn">저장</button>
     </div>
@@ -454,7 +466,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  let state = { classes: [], coaches: [], users: [], history: [], unread_counts: {}, week_start: "2027-01-04", schedules: {}, rooms: {} };
+  let state = { classes: [], coaches: [], users: [], history: [], renewal_alerts: [], unread_counts: {}, week_start: "2027-01-04", schedules: {}, rooms: {} };
   let currentUser = null;
   let activeTab = "";
   let activeCoach = "coach_lee";
@@ -491,8 +503,10 @@
      STANDALONE ENGINE — client-side port of sites/golden-tennis-admin/app.py
      (seed.json = real init_db() export; DB persists in localStorage)
      ===================================================================== */
-  const DB_KEY = "gtl_pwa_db_v1";
+  const DB_KEY = "gtl_pwa_db_v2";
   const DEFAULT_WEEK = "2027-01-04";
+  const ADMIN_IDS = ["admin_lee", "admin_ha", "admin_choi"];
+  const DEFAULT_READ_COLS = { admin_lee: "read_by_lee", admin_ha: "read_by_ha", admin_choi: "read_by_choi" };
   const ROOM_LABELS = { main: "메인클럽방", beginners: "비기너스방", both: "두 방 모두", none: "미배정" };
   const WEEKDAY_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
   const WEEKDAY_MAP = { "월": 0, "화": 1, "수": 2, "목": 3, "금": 4, "토": 5, "일": 6 };
@@ -573,14 +587,25 @@
     const d = Object.assign({}, u);
     const c = classMap()[d.class_id || ""];
     const dl = daysLeft(d.end_date);
-    const isGrace = !!(d.role === "member" && dl !== null && dl >= -14 && dl < 0);
-    const isExpired = !!(d.role === "member" && dl !== null && dl < -14);
+    const pauseStatus = d.pause_status || "active";
+    const isPaused = !!(d.role === "member" && (pauseStatus === "injury" || pauseStatus === "paused"));
+    // 회칙 제5조 2항: 레슨 종료일로부터 2주(14일) 이내 재등록 유예, 초과 시 자동 탈퇴 (부상/휴회 중엔 보류)
+    const isGrace = !!(d.role === "member" && !isPaused && dl !== null && dl >= -14 && dl < 0);
+    const isExpired = !!(d.role === "member" && !isPaused && dl !== null && dl < -14);
+    let alertStage = "none";
+    if (d.role === "member" && !isPaused && dl !== null) {
+      if (dl === 0) alertStage = "d0";
+      else if (dl > 0 && dl <= 7) alertStage = "d7";
+    }
     d.class_name = c ? c.name : "관리자";
     d.monthly_price = c ? calcPrice(d.class_id, d.term_weeks) : 0;
     d.days_left = dl;
+    d.pause_status = pauseStatus;
+    d.is_paused = isPaused;
     d.is_grace = isGrace;
     d.grace_days_left = isGrace ? (14 + dl) : null;
     d.is_expired = isExpired;
+    d.alert_stage = alertStage;
     d.club_room_label = ROOM_LABELS[d.club_room || "none"] || "미배정";
     if (d.role === "admin") d.active_rooms = ["main", "beginners"];
     else if (isExpired) d.active_rooms = [];
@@ -775,10 +800,21 @@
     const rooms = { main: buildRoomData("main", users), beginners: buildRoomData("beginners", users) };
     const unreadLee = history.filter(h => !h.read_by_lee).length;
     const unreadHa = history.filter(h => !h.read_by_ha).length;
+    const unreadChoi = history.filter(h => !h.read_by_choi).length;
+    const renewalAlerts = users.filter(u => u.role === "member" && (u.alert_stage === "d7" || u.alert_stage === "d0")).map(u => ({
+      user_id: u.id, name: u.name, class_name: u.class_name,
+      end_date: u.end_date, days_left: u.days_left,
+      stage: u.alert_stage,
+      stage_label: u.alert_stage === "d0" ? "마지막 수업날(D-0)" : "종료 " + u.days_left + "일 전(D-7 알림)",
+      sent: u.alert_stage === "d0" ? !!u.alert_d0_sent : !!u.alert_d7_sent,
+      monthly_price: u.monthly_price
+    }));
     return {
       classes: DB.classes,
-      coaches, users, history,
-      unread_counts: { admin_lee: unreadLee, admin_ha: unreadHa },
+      coaches,
+      admins: ["이광성", "하헌범", "최유하"],
+      users, history, renewal_alerts: renewalAlerts,
+      unread_counts: { admin_lee: unreadLee, admin_ha: unreadHa, admin_choi: unreadChoi },
       week_start: dateToISO(ws),
       schedules, rooms
     };
@@ -838,7 +874,7 @@
       id: nextId(DB.change_history), coach_id: coachId, member_name: memberName, changed_by: changedBy,
       changed_at: stamp, original_command: reason || summary,
       action_type: cancelId ? "MOVE_ONCE" : "CREATE_MAKEUP", summary, undo_payload: undoPayload,
-      undone: 0, read_by_lee: 0, read_by_ha: 0
+      undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
     });
     saveDB();
     return { ok: true, message: memberName + "님 " + summary, data: fetchSnapshot(week) };
@@ -914,7 +950,7 @@
       DB.change_history.push({
         id: nextId(DB.change_history), coach_id: coachId, member_name: memberName, changed_by: changedBy,
         changed_at: stamp, original_command: text, action_type: "CANCEL_ONCE", summary,
-        undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0
+        undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
       });
       saveDB();
       return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws)) };
@@ -934,7 +970,7 @@
     DB.change_history.push({
       id: nextId(DB.change_history), coach_id: coachId, member_name: memberName, changed_by: changedBy,
       changed_at: stamp, original_command: text, action_type: "CREATE_MAKEUP", summary,
-      undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0
+      undo_payload: JSON.stringify({ delete_exc_ids: [excId] }), undone: 0, read_by_lee: 0, read_by_ha: 0, read_by_choi: 0
     });
     saveDB();
     return { ok: true, mode: "write", message: memberName + " · " + summary, data: fetchSnapshot(dateToISO(ws)) };
@@ -957,8 +993,8 @@
 
   function apiMarkRead(body) {
     const adminId = body.admin_id;
-    if (adminId !== "admin_lee" && adminId !== "admin_ha") throw new Error("관리자 권한이 필요해요.");
-    const col = adminId === "admin_lee" ? "read_by_lee" : "read_by_ha";
+    if (ADMIN_IDS.indexOf(adminId) === -1) throw new Error("관리자(이광성·하헌범·최유하) 권한이 필요해요.");
+    const col = DEFAULT_READ_COLS[adminId];
     if (body.change_id === "all") {
       (DB.change_history || []).forEach(h => { h[col] = 1; });
     } else {
@@ -971,7 +1007,7 @@
 
   function apiSaveMember(body) {
     const adminId = body.admin_id || "";
-    if (adminId !== "admin_lee" && adminId !== "admin_ha") throw new Error("관리자 권한이 필요해요.");
+    if (ADMIN_IDS.indexOf(adminId) === -1) throw new Error("관리자(이광성·하헌범·최유하) 권한이 필요해요.");
     const name = String(body.name || "").trim();
     const phoneLast4 = String(body.phone_last4 || "").trim().slice(-4);
     const classId = String(body.class_id || "wd2_2").trim();
@@ -982,6 +1018,8 @@
     const coach = String(body.coach || "이광성 코치").trim();
     const makeupLeft = (body.makeup_left !== undefined && body.makeup_left !== null && body.makeup_left !== "") ? Number(body.makeup_left) : 2;
     const clubRoom = ["none", "beginners", "main", "both"].indexOf(body.club_room) !== -1 ? body.club_room : "none";
+    const pauseStatus = ["active", "injury", "paused"].indexOf(body.pause_status) !== -1 ? body.pause_status : "active";
+    const pauseNote = String(body.pause_note || "").trim().slice(0, 100);
     if (!name || phoneLast4.length < 4) throw new Error("이름과 휴대폰 뒷자리 4자리를 입력해 주세요.");
     if (!endDate) {
       const sd = parseISO(startDate);
@@ -998,13 +1036,14 @@
       Object.assign(existing, {
         name, phone_last4: phoneLast4, pin: phoneLast4, class_id: classId, term_weeks: termWeeks,
         start_date: startDate, end_date: endDate, coach, fixed_slot: fixedSlot,
-        makeup_left: makeupLeft, club_room: clubRoom, is_sample: 0
+        makeup_left: makeupLeft, club_room: clubRoom, pause_status: pauseStatus, pause_note: pauseNote, is_sample: 0
       });
     } else {
       DB.users.push({
         id: uid, name, role: "member", phone_last4: phoneLast4, pin: phoneLast4,
         class_id: classId, term_weeks: termWeeks, start_date: startDate, end_date: endDate,
-        coach, fixed_slot: fixedSlot, makeup_left: makeupLeft, club_room: clubRoom, is_sample: 0
+        coach, fixed_slot: fixedSlot, makeup_left: makeupLeft, club_room: clubRoom,
+        pause_status: pauseStatus, pause_note: pauseNote, alert_d7_sent: 0, alert_d0_sent: 0, is_sample: 0
       });
     }
     saveDB();
@@ -1034,7 +1073,7 @@
 
   function apiClubDuesToggle(body) {
     const adminId = body.admin_id || "";
-    if (adminId !== "admin_lee" && adminId !== "admin_ha") throw new Error("관리자 권한이 필요해요.");
+    if (ADMIN_IDS.indexOf(adminId) === -1) throw new Error("클럽방 관리는 이광성·하헌범·최유하 관리자만 가능해요.");
     const room = body.room;
     const userId = String(body.user_id || "").trim();
     const defaultAmt = room === "main" ? 30000 : 20000;
@@ -1053,7 +1092,7 @@
 
   function apiClubLedgerAdd(body) {
     const adminId = body.admin_id || "";
-    if (adminId !== "admin_lee" && adminId !== "admin_ha") throw new Error("관리자 권한이 필요해요.");
+    if (ADMIN_IDS.indexOf(adminId) === -1) throw new Error("클럽방 관리는 이광성·하헌범·최유하 관리자만 가능해요.");
     const room = body.room;
     const kind = (body.kind === "in" || body.kind === "out") ? body.kind : "out";
     const title = String(body.title || "").trim();
@@ -1100,7 +1139,7 @@
       btn.appendChild(left); btn.appendChild(el("span", bCls, u.role === "admin" ? "관리자" : (u.is_expired ? "자동탈퇴" : (u.club_room === "main" ? "메인" : "비기너"))));
       btn.addEventListener("click", () => {
         $("loginName").value = u.name;
-        $("loginPin").value = u.id === "admin_lee" ? "0779" : (u.id === "admin_ha" ? "1111" : u.phone_last4);
+        $("loginPin").value = u.id === "admin_lee" ? "0779" : (u.id === "admin_ha" ? "1111" : (u.id === "admin_choi" ? "2222" : u.phone_last4));
         doLogin();
       });
       box.appendChild(btn);
@@ -1229,10 +1268,24 @@
   }
 
   function renderAdminAlerts() {
+    const rBox = $("renewalAlertList"); clearNode(rBox);
+    const rList = state.renewal_alerts || [];
+    if (!rList.length) { rBox.appendChild(el("div", "empty", "지금 알림 보낼 만료 예정 회원이 없어요.")); }
+    else {
+      rList.forEach(a => {
+        const r = el("div", "slot-item");
+        const left = el("div", "slot-main");
+        left.appendChild(el("strong", "", a.name + " · " + a.stage_label));
+        left.appendChild(el("span", "", a.class_name + " · 종료 " + a.end_date + " · " + fmtWon(a.monthly_price)));
+        r.appendChild(left);
+        r.appendChild(el("span", a.stage === "d0" ? "tag tag-danger" : "tag tag-warn", a.stage === "d0" ? "마지막 날" : ("D-" + a.days_left)));
+        rBox.appendChild(r);
+      });
+    }
     const host = $("adminChangeList"); clearNode(host);
     const list = state.history || [];
     if (!list.length) { host.appendChild(el("div", "empty", "변경 이력이 없어요.")); return; }
-    const readKey = currentUser.id === "admin_lee" ? "read_by_lee" : "read_by_ha";
+    const readKey = currentUser.id === "admin_lee" ? "read_by_lee" : (currentUser.id === "admin_ha" ? "read_by_ha" : "read_by_choi");
     list.forEach(h => {
       const isRead = !!h[readKey];
       const item = el("div", "chg-item" + (isRead ? "" : " unread"));
@@ -1359,7 +1412,7 @@
       const row = el("div", "m-row");
       const head = el("div", "m-head");
       head.appendChild(el("strong", "", u.name + " (뒷자리 " + u.phone_last4 + ")"));
-      head.appendChild(el("span", u.is_expired ? "tag tag-danger" : (u.is_grace ? "tag tag-warn" : (u.days_left <= 7 ? "tag tag-warn" : "tag tag-ok")), u.is_expired ? "종료·자동탈퇴" : (u.is_grace ? ("유예 D-" + u.grace_days_left) : ("D-" + u.days_left))));
+      head.appendChild(el("span", u.is_paused ? "tag tag-warn" : (u.is_expired ? "tag tag-danger" : (u.is_grace ? "tag tag-warn" : (u.days_left <= 7 ? "tag tag-warn" : "tag tag-ok"))), u.is_paused ? (u.pause_status === "injury" ? "부상 휴회" : "일반 휴회") : (u.is_expired ? "종료·자동탈퇴" : (u.is_grace ? ("유예 D-" + u.grace_days_left) : ("D-" + u.days_left)))));
       row.appendChild(head);
       row.appendChild(el("div", "m-info", (u.class_name || "-") + " · 클럽: " + (u.is_expired ? "자동 탈퇴됨(" + u.club_room_label + ")" : u.club_room_label)));
       row.appendChild(el("div", "m-info", "기간: " + (u.start_date || "-") + " ~ " + (u.end_date || "-") + " · " + (u.coach || "-")));
@@ -1393,6 +1446,8 @@
     $("mFixed").value = u && u.fixed_slot ? u.fixed_slot : "";
     $("mCoach").value = u && u.coach ? u.coach : "이광성 코치";
     $("mMakeup").value = String(u ? (u.makeup_left != null ? u.makeup_left : 2) : 2);
+    $("mPause").value = u && u.pause_status ? u.pause_status : "active";
+    $("mPauseNote").value = u && u.pause_note ? u.pause_note : "";
     $("modalMember").classList.add("open");
   }
 
@@ -1463,7 +1518,8 @@
         admin_id: currentUser.id, id: $("mId").value, name: $("mName").value.trim(), phone_last4: $("mPhone").value.trim(),
         class_id: $("mClass").value, club_room: $("mRoom").value, term_weeks: Number($("mTerm").value),
         start_date: $("mStart").value, end_date: $("mEnd").value, fixed_slot: $("mFixed").value.trim(),
-        coach: $("mCoach").value.trim(), makeup_left: Number($("mMakeup").value), week: currentWeek
+        coach: $("mCoach").value.trim(), makeup_left: Number($("mMakeup").value),
+        pause_status: $("mPause").value, pause_note: $("mPauseNote").value.trim(), week: currentWeek
       });
       state = res.data; $("modalMember").classList.remove("open"); renderApp(); toast("회원 정보가 저장됐어요.");
     } catch (e) { showErr("memberErr", e.message); }
