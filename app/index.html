@@ -563,6 +563,7 @@
   let inspectorCol = null;
   let inspectorTime = null;
   let extendTargetId = null;
+  let inspectorPinned = false;
 
   const RENEWAL_TAG_CLASS = { extended: "tag tag-ok", pending: "tag tag-warn", unpaid: "tag tag-danger" };
   const INSP_HINT = "시간표의 회원 이름에 마우스를 올리거나 탭하면 결제일·수강 기간·회차·이번 주 수업 정보가 여기에 표시돼요.";
@@ -1709,9 +1710,9 @@
             p.tabIndex = 0;
             p.setAttribute("role", "button");
             if (inspectorSel && inspectorSel.coach === activeCoach && inspectorSel.date === c.date_iso && inspectorSel.time === t && inspectorSel.label === item.label) p.classList.add("sel");
-            p.addEventListener("mouseenter", () => selectSlot(c, t, item, p));
-            p.addEventListener("focus", () => selectSlot(c, t, item, p));
-            p.addEventListener("click", (ev) => { ev.stopPropagation(); selectSlot(c, t, item, p); });
+            p.addEventListener("mouseenter", () => selectSlot(c, t, item, p, true));
+            p.addEventListener("focus", () => selectSlot(c, t, item, p, true));
+            p.addEventListener("click", (ev) => { ev.stopPropagation(); selectSlot(c, t, item, p, false); });
             p.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectSlot(c, t, item, p); } });
           }
           td.appendChild(p);
@@ -1745,7 +1746,10 @@
     box.appendChild(el("div", "insp-empty", INSP_HINT));
   }
 
-  function selectSlot(col, time, item, pillEl) {
+  function selectSlot(col, time, item, pillEl, fromHover) {
+    if (fromHover && inspectorPinned) return;
+    const same = !!(inspectorSel && inspectorSel.coach === activeCoach && inspectorSel.date === col.date_iso && inspectorSel.time === time && inspectorSel.label === item.label);
+    if (!fromHover) inspectorPinned = !(inspectorPinned && same);
     inspectorSel = { coach: activeCoach, date: col.date_iso, time: time, label: item.label };
     inspectorItem = item;
     inspectorCol = col;
@@ -1757,11 +1761,11 @@
 
   function restoreInspector() {
     const grid = state.schedules && state.schedules[activeCoach];
-    if (!inspectorSel || !grid || inspectorSel.coach !== activeCoach) { inspectorItem = null; clearInspector(); return; }
+    if (!inspectorSel || !grid || inspectorSel.coach !== activeCoach) { inspectorItem = null; inspectorPinned = false; clearInspector(); return; }
     const col = (grid.columns || []).find(c => c.date_iso === inspectorSel.date);
     const cell = col && col.cells && col.cells[inspectorSel.time];
     const item = cell && (cell.items || []).find(x => x.label === inspectorSel.label && isInspectableItem(x));
-    if (!col || !item) { inspectorItem = null; clearInspector(); return; }
+    if (!col || !item) { inspectorItem = null; inspectorPinned = false; clearInspector(); return; }
     inspectorItem = item; inspectorCol = col; inspectorTime = inspectorSel.time;
     renderInspector();
   }
