@@ -352,6 +352,42 @@
   .prog-card.featured .p-box span { color: rgba(255,255,255,0.68); }
   .p-box strong { font-size: 19px; font-weight: 800; }
 
+  /* Policy (v8.5 — 최종 규정집 레슨 안내문) */
+  .policy-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .policy-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px 20px 18px;
+    display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  }
+  .policy-card.dark { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .policy-card.dark .pol-title { color: #fff; }
+  .policy-card.dark .pol-list li { color: rgba(255,255,255,0.84); }
+  .policy-card.dark .pol-list li::before { background: var(--lime); }
+  .policy-card.dark .pol-list li strong { color: var(--lime); }
+  .pol-head { display: flex; align-items: center; gap: 9px; }
+  .pol-num {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
+    background: var(--navy); color: var(--lime);
+    font-family: "JetBrains Mono", monospace; font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .policy-card.dark .pol-num { background: var(--lime); color: var(--navy); }
+  .pol-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); }
+  .pol-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .pol-list li { position: relative; padding-left: 13px; font-size: 14px; line-height: 1.55; color: #2A3744; word-break: keep-all; overflow-wrap: anywhere; }
+  .pol-list li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 99px; background: var(--navy); }
+  .pol-list li strong { color: var(--navy); font-weight: 800; }
+  .policy-extra { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+  .policy-extra div {
+    background: #FFF4E0; border: 1px solid #F0D29A; color: #5A4000;
+    border-radius: 14px; padding: 13px 15px; font-size: 13.5px; font-weight: 700; line-height: 1.5;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .policy-extra div strong { color: #7A3E00; font-weight: 800; }
+  .policy-extra div.coupon { background: #EAF8F6; border-color: #9FD6CF; color: #0A5C55; }
+  .policy-extra div.coupon strong { color: #0A5C55; }
+  .policy-foot { margin-top: 14px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); word-break: keep-all; }
+
   /* Pricing calculator */
   .calc-box {
     background: var(--navy);
@@ -492,6 +528,8 @@
     .sys-grid { grid-template-columns: repeat(3, 1fr); }
     .sys-card { grid-template-columns: 1fr; text-align: left; }
     .prog-grid { grid-template-columns: repeat(3, 1fr); }
+    .policy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .policy-extra { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .seg-row { grid-template-columns: 1fr 1.3fr; }
     .price-cards { grid-template-columns: repeat(3, 1fr); }
     .rail-card { flex: 1 1 0; max-width: none; }
@@ -690,6 +728,53 @@
       <span>3 TERM 5% · 6 TERM 10%</span>
     </div>
   </div>
+</section>
+
+<section class="wrap" id="policy" style="padding-top:10px;">
+  <div class="sec-head">
+    <h2 class="sec-title">레슨 안내문</h2>
+    <p class="sec-sub">골든테니스라운지 레슨 안내문 확정본입니다. 수강 전 꼭 확인해 주세요.</p>
+  </div>
+  <div class="policy-grid">
+    <article class="policy-card dark">
+      <div class="pol-head"><span class="pol-num">01</span><h3 class="pol-title">수업 및 보강</h3></div>
+      <ul class="pol-list">
+        <li>레슨은 4주 과정으로 진행됩니다.</li>
+        <li>개인 사유(야근 · 회식 · 병가 등)로 인한 결석은 보강 · 연기 불가합니다.</li>
+        <li>당일 수업 취소는 불가하며, 해당 회차는 보강되지 않습니다.</li>
+        <li><strong>보강은 등록기간 내 최대 3회까지</strong>, 등록된 기존 수업 시간 내에서만 가능합니다.</li>
+        <li>보강 일정 확정 후 무단 결석 · 지각 · 개인 사유 결석 시 보강 회차는 차감됩니다.</li>
+        <li>코치님 사정으로 인한 수업 취소는 연기 또는 보강으로 처리됩니다.</li>
+      </ul>
+    </article>
+    <article class="policy-card">
+      <div class="pol-head"><span class="pol-num">02</span><h3 class="pol-title">환불 규정</h3></div>
+      <ul class="pol-list">
+        <li>환불 기준은 첫 수업일 기준으로 적용됩니다.</li>
+        <li>중도 환불 시 이미 진행된 회차는 정가 기준(1회 4만원)으로 차감됩니다.</li>
+        <li>예약금 5만원은 별도 제외됩니다.</li>
+        <li>전체 수업의 절반 이상 진행된 경우 환불이 불가합니다.</li>
+      </ul>
+    </article>
+    <article class="policy-card">
+      <div class="pol-head"><span class="pol-num">03</span><h3 class="pol-title">결제 관련</h3></div>
+      <ul class="pol-list">
+        <li>결제는 대표 이광성 명의 계좌 입금 또는 키오스크 카드 결제만 가능합니다.</li>
+        <li>이외의 방법으로 결제된 금액은 보상 또는 환불이 불가합니다.</li>
+      </ul>
+    </article>
+    <article class="policy-card">
+      <div class="pol-head"><span class="pol-num">04</span><h3 class="pol-title">스케줄 및 코치 배정</h3></div>
+      <ul class="pol-list">
+        <li>학원 운영 및 스케줄 조정에 따라 담당 코치님은 예고 없이 변경될 수 있습니다.</li>
+      </ul>
+    </article>
+  </div>
+  <div class="policy-extra">
+    <div>🩹 <strong>부상 휴회는 병원 진단서 지참 필수</strong>입니다.</div>
+    <div class="coupon">🎟️ <strong>쿠폰제 회원</strong>: 4주 이용 기간 안에서만 신청 가능 · 일정 변경(수정)은 최대 5회 · 수업 당일 수정 불가.</div>
+  </div>
+  <p class="policy-foot">위 내용을 숙지하시어 원활한 수강에 도움이 되시길 바랍니다.</p>
 </section>
 
 <section class="wrap" id="spaces" style="padding-top:10px;">
